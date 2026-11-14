@@ -7,6 +7,17 @@ const lo = (n) => n & 0xff;
 const hi = (n) => (n >> 8) & 0xff;
 const le16 = (a, b) => (b << 8) | a;
 
+// Never manufacture success from a truncated or unrelated HID reply.
+function checkedReply(reply, subcommand, minimumLength) {
+  if (!(reply instanceof Uint8Array) || reply.length < minimumLength) {
+    throw new Error('USB-Kurzantwort: erwartete Länge mindestens ' + minimumLength + ' Byte');
+  }
+  if ((reply[0] !== 6 && reply[0] !== 0xaa) || reply[1] !== subcommand) {
+    throw new Error('USB-Protokollfehler: unerwartete Antwort auf ' + subcommand);
+  }
+  return reply;
+}
+
 export const KeyType = {
   MOUSE_BUTTON: 16,
   MOUSE_MOVE: 17,
@@ -36,8 +47,9 @@ export class Keyboard {
   // ---------------------------------------------------------------- estado
 
   async getConfig() {
-    const r = await this.t.send(CMD_DATA, [5]);
+    const r = checkedReply(await this.t.send(CMD_DATA, [5]), 5, 19);
     const len = r[2];
+    if (len < 14 || r.length < 5 + len) throw new Error('USB-Kurzantwort: Gerätekonfiguration unvollständig');
     const d = r.slice(5, 43);
     let serial = '';
     if (len >= 40) {
@@ -82,8 +94,8 @@ export class Keyboard {
     const total = keyCount * 4;
     const out = new Uint8Array(total);
     for (let off = 0; off < total; off += 56) {
-      const r = await this.t.send(CMD_DATA, [8, 58, lo(off), hi(off), 0, layer, 0]);
       const n = Math.min(56, total - off);
+      const r = checkedReply(await this.t.send(CMD_DATA, [8, 58, lo(off), hi(off), 0, layer, 0]), 7, 8 + n);
       for (let i = 0; i < n; i++) out[off + i] = r[i + 8] ?? 0;
     }
     const keys = [];
@@ -135,8 +147,8 @@ export class Keyboard {
     const total = keyCount * 3;
     const out = new Uint8Array(total);
     for (let off = 0; off < total; off += 56) {
-      const r = await this.t.send(CMD_DATA, [19, 58, lo(off), hi(off)]);
       const n = Math.min(56, total - off);
+      const r = checkedReply(await this.t.send(CMD_DATA, [19, 58, lo(off), hi(off)]), 19, 8 + n);
       for (let i = 0; i < n; i++) out[off + i] = r[i + 8] ?? 0;
     }
     const colors = [];
@@ -172,7 +184,7 @@ export class Keyboard {
   // --------------------------------------------------------------------- luz
 
   async getLight() {
-    const r = await this.t.send(CMD_DATA, [10]);
+    const r = checkedReply(await this.t.send(CMD_DATA, [10]), 10, 16);
     const d = r.slice(5, 16);
     return {
       type: d[0], mode: d[2], brightness: d[3], speed: d[4],
@@ -184,15 +196,15 @@ export class Keyboard {
   setLight(cfg) {
     const d = [
       cfg.type ?? 1, 0, cfg.mode, cfg.brightness, cfg.speed,
-      cfg.direction, cfg.mode === 0 ? 0 : cfg.color, 0,
-      cfg.h, cfg.s, cfg.v,
+      cfg.direction, cfg.mode === 0 ? 0 : cfg.color,
+      cfg.singleColorIndex ?? 0, cfg.h, cfg.s, cfg.v,
     ];
     return this.t.send(CMD_DATA, [11, d.length, 0, 0, ...d]);
   }
 
   /** Pide al firmware los valores por defecto de un efecto y los aplica. */
   async applyEffect(mode) {
-    const r = await this.t.send(CMD_DATA, [22, 0, 0, 0, 1, 0, mode]);
+    const r = checkedReply(await this.t.send(CMD_DATA, [22, 0, 0, 0, 1, 0, mode]), 22, 16);
     const d = Array.from(r.slice(5, 16));
     d[2] = mode;
     await this.t.send(CMD_DATA, [11, d.length, 0, 0, ...d]);
@@ -208,7 +220,7 @@ export class Keyboard {
     const out = new Uint8Array(MACRO_BUFFER);
     for (let off = 0; off < MACRO_BUFFER; off += 56) {
       const n = Math.min(MACRO_BUFFER - off, 56);
-      const r = await this.t.send(CMD_DATA, [12, n, lo(off), hi(off)]);
+      const r = checkedReply(await this.t.send(CMD_DATA, [12, n, lo(off), hi(off)]), 12, 8 + n);
       for (let i = 0; i < n; i++) out[off + i] = r[i + 8] ?? 0;
     }
     return out;
