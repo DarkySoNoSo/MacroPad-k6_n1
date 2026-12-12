@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict');
+const puppeteer=require('C:/Users/Game/AppData/Local/npm-cache/_npx/4b4c857f6efdfb61/node_modules/puppeteer');
+const {openBrowser}=require('./browser-session.cjs');
+(async()=>{
+const browser=await openBrowser(puppeteer,{headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox']});
+const page=await browser.newPage(),errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+try{
+  await page.goto('http://127.0.0.1:8879/?prepare=1',{waitUntil:'networkidle0',timeout:18000});
+  await page.waitForFunction(()=>document.querySelector('#deviceName')?.textContent.includes('Vorbereitung'));
+  await page.locator('[data-view="studio"]').click();
+  await page.waitForSelector('#studioProfile');
+  await page.locator('#studioProfileName').fill('Werkstatt');
+  await page.locator('#studioSaveProfile').click();
+  await page.select('#studioActionType','keyboard.tap');
+  await page.locator('#studioCode').fill('4');
+  await page.locator('#studioSaveBinding').click();
+  await page.waitForFunction(()=>document.querySelector('#studioBindingStatus')?.textContent.includes('keyboard.tap'));
+  page.on('dialog',dialog=>dialog.accept());
+  await page.waitForFunction(()=>!document.querySelector('#studioProgramKey').disabled);
+  await page.$eval('#studioProgramKey',button=>button.scrollIntoView({block:'center'}));
+  await page.locator('#studioProgramKey').click();
+  await page.waitForFunction(()=>document.querySelector('#studioHardwareStatus')?.textContent.includes('Offline-Entwurf'));
+  const actual=await page.evaluate(()=>JSON.parse(localStorage.getItem('macropad:workspace:36ae_246f')).keys[0][0].slice(0,4));
+  assert.deepEqual(actual,[32,0,4,0],'Studio key reaches stored offline device image');
+  await page.locator('#studioCompile').click();
+  await page.waitForFunction(()=>document.querySelector('#studioCompileStatus')?.textContent.includes('8 Byte'));
+  await page.select('#studioActionType','text');
+  await page.locator('#studioText').fill('Hallo ä');
+  await page.locator('#studioSaveBinding').click();
+  await page.locator('#studioCompile').click();
+  await page.waitForFunction(()=>document.querySelector('#studioCompileStatus')?.textContent.includes('Host'));
+  await page.select('#studioCloneTarget','1');
+  await page.locator('#studioCloneProfile').click();
+  await page.reload({waitUntil:'networkidle0'});
+  await page.waitForFunction(()=>document.querySelector('#deviceName')?.textContent.includes('Vorbereitung'));
+  await page.locator('[data-view="studio"]').click();
+  await page.select('#studioProfile','1');
+  assert.equal(await page.$eval('#studioProfileName',el=>el.value),'Werkstatt (Kopie)');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: studio action bindings, compiler, host gate, profile clone persist through restart');
+}finally{await browser.close()}
+})().catch(e=>{console.error('FAIL',e.message);process.exitCode=1});

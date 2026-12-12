@@ -4,9 +4,9 @@ import { KeyType } from './protocol.js';
 
 let data = null;      // { flat, palettes }
 let strings = {};     // langid -> texto
-let lang = 'es';
+let lang = 'de';
 
-export async function loadCatalog(preferred = 'es') {
+export async function loadCatalog(preferred = 'de') {
   if (!data) {
     const res = await fetch('data/keycodes.json');
     data = await res.json();
@@ -47,7 +47,7 @@ export function paletteFor(layout) {
 
 export async function loadLayout(key) {
   const res = await fetch(`data/layouts/${key}.json`);
-  if (!res.ok) throw new Error(`Sin layout para ${key}`);
+  if (!res.ok) throw new Error(`Kein Layout für ${key}`);
   return res.json();
 }
 
@@ -59,7 +59,7 @@ const MOD_BITS = [
 /** Nombre legible de una asignacion, igual que en la app oficial. */
 export function describe(type, c1, c2, c3) {
   const flat = data.flat;
-  if (type === 0 || type === KeyType.DISABLED) return 'Desactivada';
+  if (type === 0 || type === KeyType.DISABLED) return 'Deaktiviert';
   if (type === KeyType.KEYBOARD) {
     const base = flat.find((k) => k.type === KeyType.KEYBOARD && k.value2 === c2);
     const parts = MOD_BITS.filter(([bit]) => c1 & bit).map(([, n]) => n);
@@ -68,15 +68,15 @@ export function describe(type, c1, c2, c3) {
   }
   if (type === KeyType.MACRO) return 'M' + c1;
   if (type === KeyType.PROFILE) {
-    if (c1 === 255) return t('70007', 'Rueda abajo');
-    if (c1 === 1) return t('70006', 'Rueda arriba');
+    if (c1 === 255) return t('70007', 'Mausrad abwärts');
+    if (c1 === 1) return t('70006', 'Mausrad aufwärts');
     return '—';
   }
   if (type === KeyType.MOUSE_MOVE) {
     const e = flat.find((k) => k.type === KeyType.MOUSE_MOVE);
-    return e ? label(e) : 'Mover cursor';
+    return e ? label(e) : 'Mauszeiger bewegen';
   }
-  if (type === KeyType.WEBSITE) return t('30000', 'Abrir web');
+  if (type === KeyType.WEBSITE) return t('30000', 'Webseite öffnen');
   const e = flat.find(
     (k) => k.type === type && k.value1 === c1 && k.value2 === c2 && k.value3 === c3
   );

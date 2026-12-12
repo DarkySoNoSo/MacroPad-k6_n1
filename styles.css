@@ -24,7 +24,7 @@ html, body {
 }
 
 body {
-  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(140px + env(safe-area-inset-bottom));
   min-height: 100dvh;
 }
 
@@ -60,7 +60,8 @@ body {
 .btn[disabled] { opacity: .5; pointer-events: none; }
 
 /* ------------------------------------------------------------------ layout */
-main { padding: 12px 14px 20px; max-width: 780px; margin: 0 auto; }
+main { padding: 12px 14px 140px; max-width: 780px; margin: 0 auto; }
+#btnSaveMacros, #btnTransferDraft, #btnCaptureToDraft { scroll-margin-bottom: 110px; }
 
 .banner {
   margin: 12px 14px; padding: 12px 14px; border-radius: var(--radius);
@@ -129,7 +130,7 @@ main { padding: 12px 14px 20px; max-width: 780px; margin: 0 auto; }
 input[type=range] { width: 100%; accent-color: var(--accent); height: 26px; }
 input[type=color] { width: 46px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
 input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
-input[type=number], select {
+input[type=number], .field input[type=text], select {
   background: var(--card-2); color: var(--text); border: 1px solid var(--line);
   border-radius: 8px; padding: 9px 10px; font: inherit; width: 100%;
 }
@@ -165,7 +166,7 @@ input[type=number], select {
 /* ---------------------------------------------------------------- pestanas */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: rgba(14, 17, 22, .95); backdrop-filter: blur(10px);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
@@ -205,3 +206,18 @@ input[type=number], select {
   font-size: 13px; border: 1px solid var(--line); max-width: 90vw; text-align: center;
 }
 .toast.bad { background: #4a1d24; border-color: var(--danger); }
+
+/* Studio 2.0: adaptive controls and RGB preview. */
+.field textarea, .field input[type=text] {
+  background: var(--card-2); color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 9px 10px; font: inherit; width: 100%;
+}
+.studio-color-strip {display:flex;gap:3px;min-height:34px;margin:12px 0 14px}
+.studio-color-strip > span {flex:1;border-radius:5px;min-width:8px;border:1px solid #0003}
+@media(max-width:380px){.tab{font-size:11px;padding:13px 1px}}
+
+.events li {flex-wrap:wrap;min-width:0}
+.events li .txt {flex: 1 1 100px;overflow-wrap:anywhere}
+.events li .macro-up,.events li .macro-down,.events li .macro-duplicate {padding:4px 7px}
+.events li .macro-duplicate {font-weight:800}

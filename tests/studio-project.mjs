@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createStudioProject,validateStudioProject,migrateStudioProject,readStudioProject,writeStudioProject,DEVICE_CAPABILITIES} from '../js/studio-project.js';
+const project=createStudioProject();
+assert.equal(project.schemaVersion,2);
+assert.equal(project.profiles.length,6);
+assert.equal(DEVICE_CAPABILITIES.physicalButtons,6);
+assert.equal(DEVICE_CAPABILITIES.encoderStatus,'unverified');
+project.profiles[0].name='Werkstatt';
+project.profiles[0].bindings['0']={type:'keyboard.tap',key:4,holdMs:40};
+assert.deepEqual(validateStudioProject(project),project);
+const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
+writeStudioProject(storage,project);
+assert.equal(readStudioProject(storage).profiles[0].name,'Werkstatt');
+const v1={schemaVersion:1,profileNames:['Alt']};
+assert.equal(migrateStudioProject(v1).profiles[0].name,'Alt');
+assert.throws(()=>validateStudioProject({...project,schemaVersion:3}),/Version|Schema/i);
+assert.throws(()=>writeStudioProject(storage,{...project,profiles:[]}),/Profil/i);
+console.log('PASS: project schema v2, validation, migration and persistence');

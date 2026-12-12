@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict');
+const puppeteer=require('C:/Users/Game/AppData/Local/npm-cache/_npx/4b4c857f6efdfb61/node_modules/puppeteer');
+const {openBrowser}=require('./browser-session.cjs');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const browser=await openBrowser(puppeteer,{headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox','--disable-extensions']});
+ const page=await browser.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try {
+  await page.goto('http://127.0.0.1:8879/?prepare=1',{waitUntil:'networkidle0',timeout:20000});
+  await page.waitForFunction(()=>document.querySelector('#deviceName')?.textContent.includes('Vorbereitung'),{timeout:12000});
+  await page.locator('[data-view="macros"]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#macroList button').length===16);
+  await page.locator('#btnRecord').click();
+  await page.keyboard.down('a');await sleep(80);await page.keyboard.up('a');
+  await page.keyboard.down('b');await sleep(70);await page.keyboard.up('b');
+  await page.locator('#btnRecord').click();
+  const delays=()=>page.$$eval('#macroEvents input[type=number]',e=>e.map(x=>Number(x.value)));
+  assert.equal((await delays()).length,4);
+  await page.$$eval('#macroEvents input[type=number]',(els,nums)=>els.forEach((el,i)=>{el.value=String(nums[i]);el.dispatchEvent(new Event('input',{bubbles:true}));}),[160,320,80,20]);
+  const original=await delays();
+  assert.deepEqual(original,[160,320,80,20]);
+  await page.select('#macroTimeMode','scale');
+  await page.locator('#macroSpeed').fill('1');
+  await page.locator('#btnApplyMacroTime').click();
+  assert.deepEqual(await delays(),original,'1x must not increase short holds');
+  await page.locator('#btnUndoMacroTime').click();
+  await page.select('#macroTimeMode','uniform');
+  await page.locator('#macroUniform').fill('123');
+  await page.locator('#btnApplyMacroTime').click();
+  assert.deepEqual(await delays(),[123,123,123,20],'uniform must use the uniform field, not stroke gap');
+  await page.locator('#btnUndoMacroTime').click();
+  await page.select('#macroTimeMode','scale');
+  await page.locator('#macroSpeed').fill('8');
+  let preview=await page.$eval('#macroTimePreview',e=>e.textContent);
+  assert.match(preview,/effektiv.*5[,.]60/,'preview should report the actual 5.60x limited by 30ms holds');
+  assert.match(preview,/30 ms/,'preview should explain the limiting hold time');
+  await page.locator('#macroHold').fill('0');
+  await page.locator('#btnApplyMacroTime').click();
+  assert.deepEqual(await delays(),[20,40,10,20],'8x with no enforced hold floor should scale all intervals');
+  await page.locator('#btnUndoMacroTime').click();
+  assert.deepEqual(await delays(),original);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: browser 1x identity, uniform delay, real effective 8x with hold warning, undo');
+ } finally {await browser.close();}
+})().catch(e=>{console.error('FAIL:',e);process.exitCode=1;});

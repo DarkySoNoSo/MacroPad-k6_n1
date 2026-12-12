@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {makeRgbScene} from '../js/rgb-scenes.js';
+const solid=makeRgbScene('solid','#123456',28);
+assert.equal(solid.length,28);
+assert.deepEqual(solid[0],[18,52,86]);
+assert.deepEqual(solid[27],[18,52,86]);
+const gradient=makeRgbScene('gradient','#ff0000',28);
+assert.deepEqual(gradient[0],[255,0,0]);
+assert.equal(gradient[27][0],0);
+const rainbow=makeRgbScene('rainbow','#ffffff',28);
+assert.ok(new Set(rainbow.map(c=>c.join(','))).size>20);
+assert.throws(()=>makeRgbScene('invalid','#000000',28),/szene|muster|ungültig/i);
+assert.throws(()=>makeRgbScene('solid','#nothex',28),/farbe|ungültig/i);
+console.log('PASS: deterministic RGB solid/gradient/rainbow scenes, strict input');

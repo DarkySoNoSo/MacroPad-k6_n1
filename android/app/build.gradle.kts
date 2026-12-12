@@ -21,11 +21,12 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.riderdeck.macropad"
+        applicationId = "com.riderdeck.macropad.usbfix"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        testInstrumentationRunner = "com.riderdeck.macropad.UsbLightAuditInstrumentation"
+        versionCode = 4
+        versionName = "1.3.0-beta.1"
     }
 
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/webAssets"))
@@ -57,4 +58,5 @@ tasks.named("preBuild") { dependsOn(copyWebAssets) }
 
 dependencies {
     implementation("androidx.webkit:webkit:1.11.0")
+    debugImplementation("ai.ansight:ansight-android:1.4.0-preview.1")
 }

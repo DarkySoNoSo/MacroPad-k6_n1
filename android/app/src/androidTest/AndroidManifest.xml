@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation android:name="com.riderdeck.macropad.UsbLightAuditInstrumentation" android:targetPackage="com.riderdeck.macropad.usbfix" />
+    <instrumentation android:name="com.riderdeck.macropad.UsbBridgeReadConfigInstrumentation" android:targetPackage="com.riderdeck.macropad.usbfix" />
+    <instrumentation android:name="com.riderdeck.macropad.UsbReadKeyInstrumentation" android:targetPackage="com.riderdeck.macropad.usbfix" />
+    <instrumentation android:name="com.riderdeck.macropad.UsbDiagnosticInstrumentation" android:targetPackage="com.riderdeck.macropad.usbfix" />
+    <instrumentation android:name="com.riderdeck.macropad.UsbMacroRoundTripInstrumentation" android:targetPackage="com.riderdeck.macropad.usbfix" />
+</manifest>

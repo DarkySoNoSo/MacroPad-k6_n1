@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { DemoTransport } from '../js/demo.js';
+import { Keyboard } from '../js/protocol.js';
+import { readDraftSnapshot,DraftTransport,DRAFT_KEY } from '../js/draft.js';
+import { captureKeyboardToDraft } from '../js/draft-transfer.js';
+const m=new Map(),storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};
+let draft=new DraftTransport(storage);
+const oldDraft=m.get(DRAFT_KEY);
+const keyboard=new Keyboard(new DemoTransport('36ae_246f',{keySlots:28,profileCount:6,layerCount:1,blankKeys:true}));
+await keyboard.setProfile(4);
+await keyboard.writeKey(0,0,{type:32,code1:2,code2:5,code3:0});
+const c=await keyboard.getConfig();
+const saved=await captureKeyboardToDraft(keyboard,{storage,hardwareConfig:c,keyCount:28});
+assert.equal(saved.profile,4);
+assert.equal(saved.keys[4][0].length,112);
+assert.equal(saved.keys[4][0][0],32);
+assert.equal(saved.keys[4][0][1],2);
+assert.equal((await keyboard.getConfig()).profile,4);
+assert.equal(m.get('macropad:previousWorkspace:36ae_246f'),oldDraft);
+assert.deepEqual(readDraftSnapshot(storage),saved);
+const work=new Keyboard(new DraftTransport(storage));
+await work.setProfile(4);
+assert.deepEqual((await work.readKeys(28,0))[0],{type:32,code1:2,code2:5,code3:0});
+const otherDevice=new Keyboard(new DemoTransport('0816_06a1',{keySlots:28,profileCount:6,layerCount:1,blankKeys:true}));
+let otherDeviceProfileCalls=0;
+const selectOtherProfile=otherDevice.setProfile.bind(otherDevice);
+otherDevice.setProfile=(...args)=>{otherDeviceProfileCalls++;return selectOtherProfile(...args);};
+await assert.rejects(captureKeyboardToDraft(otherDevice,{
+  storage,hardwareConfig:await otherDevice.getConfig(),keyCount:28
+}),/Nicht unterstütztes USB-Gerät/);
+assert.equal(otherDeviceProfileCalls,0,'wrong USB device must not be accessed or reconfigured');
+console.log('PASS: actual target readback imported into preparation, old draft backed up and hardware profile restored');

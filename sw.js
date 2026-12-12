@@ -1,19 +1,26 @@
 // Estrategia: la red manda y la cache es el respaldo, salvo los datos de
 // dispositivo (layouts, catalogos) que no cambian y se sirven desde cache.
 // Asi la app funciona sin red pero nunca se queda con una version vieja.
-const CACHE = 'macropad-v18';
+const CACHE = 'macropad-v24';
 const SHELL = [
   './', './index.html', './styles.css', './icon.svg', './manifest.webmanifest',
   './js/app.js', './js/hid.js', './js/protocol.js', './js/catalog.js',
-  './js/macros.js', './js/demo.js',
+  './js/macros.js', './js/demo.js', './js/draft.js', './js/draft-transfer.js',
+  './js/macro-templates.js', './js/android.js',
+  './js/macro-timing.js', './js/macro-save.js', './js/new-settings.js',
+  './js/config-guard.js', './js/file-backup.js',
+  './js/import-transaction.js', './js/safe-reset.js',
+  './js/action-model.js', './js/macro-editor.js', './js/studio-project.js',
+  './js/rgb-scenes.js', './js/studio-ui.js', './js/studio-device.js',
   './data/devices.json', './data/keycodes.json',
-  './data/i18n/es.json', './data/i18n/en.json',
+  './data/layouts/36ae_246f.json',
+  './data/i18n/es.json', './data/i18n/en.json', './data/i18n/de.json',
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))
+      .then((c) => Promise.all(SHELL.map((u) => c.add(u))))
       .then(() => self.skipWaiting())
   );
 });

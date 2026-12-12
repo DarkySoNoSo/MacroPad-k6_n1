@@ -9,3 +9,14 @@ android/app/build/
 android/.gradle/
 android/local.properties
 *.apk
+*.b64
+vendor-reference/
+JNI_Errno_Diagnose_*/
+WebHID_Probe_*/
+releases/*.apk
+releases/*.zip
+docs/*.log
+docs/SURVEY_*
+docs/USBVIEW_*
+tests/*.png
+tests/*.log

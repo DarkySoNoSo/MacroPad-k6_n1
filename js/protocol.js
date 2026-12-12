@@ -95,7 +95,7 @@ export class Keyboard {
     const out = new Uint8Array(total);
     for (let off = 0; off < total; off += 56) {
       const n = Math.min(56, total - off);
-      const r = checkedReply(await this.t.send(CMD_DATA, [8, 58, lo(off), hi(off), 0, layer, 0]), 7, 8 + n);
+      const r = checkedReply(await this.t.send(CMD_DATA, [8, 58, lo(off), hi(off), 0, layer, 0]), 8, 8 + n);
       for (let i = 0; i < n; i++) out[off + i] = r[i + 8] ?? 0;
     }
     const keys = [];

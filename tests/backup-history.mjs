@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {DraftTransport,readDraftSnapshot} from '../js/draft.js';
+import {DemoTransport} from '../js/demo.js';
+import {Keyboard} from '../js/protocol.js';
+import {transferDraftToKeyboard} from '../js/draft-transfer.js';
+
+const m=new Map();
+const storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
+const prepared=new Keyboard(new DraftTransport(storage));
+const physical=new Keyboard(new DemoTransport('36ae_246f',{keySlots:28,profileCount:6,layerCount:1,blankKeys:true,delayMs:0}));
+await prepared.writeKey(0,0,{type:32,code1:1,code2:4,code3:0});
+const config=await physical.getConfig();
+await transferDraftToKeyboard(physical,readDraftSnapshot(storage),{storage,hardwareConfig:config,keyCount:28});
+const backupKey='macropad:deviceBackup:36ae_246f';
+const first=storage.getItem(backupKey);
+assert.ok(first);
+assert.equal(JSON.parse(first).profiles[0][0].type,0);
+await prepared.writeKey(0,0,{type:32,code1:1,code2:5,code3:0});
+await transferDraftToKeyboard(physical,readDraftSnapshot(storage),{storage,hardwareConfig:config,keyCount:28});
+const previousCopies=[...m.entries()].filter(([key,value])=>key.startsWith('macropad:deviceBackupHistory:36ae_246f:')&&value===first);
+assert.equal(previousCopies.length,1,'original hardware backup must survive a later transfer');
+const latest=JSON.parse(storage.getItem(backupKey));
+assert.equal(latest.profiles[0][0].type,32);
+console.log('PASS: latest hardware backup and immutable predecessor remain recoverable');

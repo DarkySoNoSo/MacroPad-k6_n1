@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {compileShortcut,SHORTCUTS} from '../js/macro-templates.js';
+import {repeatMacroEvents} from '../js/macro-timing.js';
+import {encodeMacros,usedBytes} from '../js/macros.js';
+assert.ok(SHORTCUTS.length>=6);
+const copy=compileShortcut('copy',{holdMs:45});
+assert.deepEqual(copy.map(e=>e.code),[224,6,6,224]);
+assert.deepEqual(copy.map(e=>e.action),[1,1,2,2]);
+assert.deepEqual(copy.map(e=>e.delay),[0,45,0,20]);
+assert.equal(repeatMacroEvents(copy,3,100).length,12);
+assert.deepEqual(compileShortcut('alt-tab').map(x=>x.code),[226,43,43,226]);
+assert.deepEqual(compileShortcut('task-manager').map(x=>x.code),[224,225,41,41,225,224]);
+assert.throws(()=>compileShortcut('unknown'),/Unbekannte/);
+assert.throws(()=>compileShortcut('copy',{holdMs:70000}),/Haltezeit/);
+const macros=Array.from({length:16},(_,i)=>({name:'M'+i,events:i===0?copy:[]}));
+assert.ok(usedBytes(macros)<=4032);
+assert.equal(encodeMacros(macros).length,4096);
+console.log('PASS: portable modifier shortcut templates and 4096-byte compiler compatibility');

@@ -1,0 +1,170 @@
+from pathlib import Path
+import json,re,sys
+root=Path(r"C:\Users\Game\macropad-fix")
+translations={
+"index.html":[
+("<html lang=\"es\">","<html lang=\"de-CH\">"),
+("MacroPad Movil","MacroPad – Deutsch"),
+("Sin conectar","Nicht verbunden"),("Toca conectar para empezar","Zum Starten verbinden"),
+(">Conectar<",">Verbinden<"),("Toca una tecla, en el dibujo o en la lista, para cambiarla.","Tippe auf eine Taste in der Darstellung oder der Liste, um sie zu ändern."),
+(">Tecla<",">Taste<"),("Color de esta tecla","Farbe dieser Taste"),("Cambiar funcion","Funktion ändern"),(">Desactivar<",">Deaktivieren<"),("Todas las teclas","Alle Tasten"),
+("Ajustes de luz","Beleuchtungseinstellungen"),(">Brillo <",">Helligkeit <"),(">Velocidad <",">Geschwindigkeit <"),("Direccion invertida","Richtung umkehren"),("Color fijo","Feste Farbe"),(">Color<",">Farbe<"),("Color por tecla","Farbe je Taste"),
+("Disponible cuando el efecto es <i>custom</i>. Cambia el color desde la pestana Teclas.","Verfügbar beim Effekt <i>Benutzerdefiniert</i>. Die Farbe stellst du unter Tasten ein."),
+("Releer colores del teclado","Tastenfarben neu auslesen"),("Vaciar","Leeren"),("Anadir evento","Ereignis hinzufügen"),("Grabar teclado","Tastatureingaben aufzeichnen"),("Guardar macros en el teclado","Makros auf dem Gerät speichern"),
+("Dispositivo","Gerät"),("Copia de seguridad","Datensicherung"),("Exportar configuracion","Konfiguration exportieren"),("Importar","Importieren"),("Guarda teclas, colores, luz y macros en un archivo JSON.","Speichert Tasten, Farben, Beleuchtung und Makros in einer JSON-Datei."),
+("Suspension automatica","Automatischer Standby"),("Minutos sin uso","Minuten ohne Eingabe"),(">Aplicar<",">Übernehmen<"),(">Restablecer<",">Zurücksetzen<"),("Borrar macros","Makros löschen"),("Valores de fabrica","Werkseinstellungen"),
+("Configura tu teclado macro desde el telefono: teclas, luces y macros, sin PC.","Konfiguriere Tasten, Beleuchtung und Makros direkt auf deinem Smartphone – ohne PC."),
+("Conecta el teclado al telefono con un cable o adaptador USB-C (OTG).","Verbinde das Makropad über ein USB-C-OTG-Kabel oder einen Adapter mit deinem Smartphone."),
+("Toca <b>Conectar</b> y elige el dispositivo en la lista del navegador.","Tippe auf <b>Verbinden</b> und bestätige die USB-Berechtigung für das Makropad."),
+("No aparece mi teclado","Makropad nicht gefunden"),("Diagnostico USB","USB-Diagnose"),("Ver la demo sin teclado","Demo ohne Makropad öffnen"),
+(">Teclas<",">Tasten<"),(">Luz<",">Licht<"),(">Ajustes<",">Einstellungen<"),("Elegir funcion","Funktion auswählen"),(">Cerrar<",">Schliessen<")
+],
+"js/app.js":[
+("la operacion","den Vorgang"),("No se pudo completar ","Fehler bei "),("Modo demostracion.","Demomodus."),
+("Hay un teclado simulado de 3 teclas y rueda: ","Ein virtuelles Makropad mit drei Tasten und einem Drehregler steht bereit: "),
+("puedes recorrer toda la interfaz sin conectar nada. Quita ","Du kannst die gesamte Oberfläche ohne Gerät testen. Entferne "),
+("de la direccion para usar el teclado real.","aus der Adresse, um das echte Gerät zu verwenden."),
+("Aplicacion de Android.","Android-App."),("Aqui el acceso USB lo hace la propia app, ","Der USB-Zugriff erfolgt direkt über die App, "),
+("sin depender de WebHID ni de la version de Chrome.","unabhängig von WebHID und Chrome."),
+("Enchufa el teclado por USB-C (OTG), pulsa Conectar y acepta el permiso ","Schliesse das Makropad über USB-C (OTG) an, tippe auf Verbinden und bestätige die USB-Berechtigung "),
+("que pide Android.","von Android."),
+("Esta pagina debe abrirse por ","Diese Seite muss über "),
+("Sin conexion segura el navegador bloquea el acceso al teclado.","Ohne sichere Verbindung blockiert der Browser den Gerätezugriff."),
+("Este navegador no expone WebHID.","Dieser Browser unterstützt kein WebHID."),
+("WebHID disponible. Conecta el teclado por USB-C (OTG) y pulsa Conectar. ","WebHID verfügbar. Schliesse das Makropad per USB-C (OTG) an und tippe auf Verbinden. "),
+("Si la lista sale vacia, revisa que el cable transmita datos y que el ","Falls keine Geräte angezeigt werden, prüfe das Datenkabel und ob "),
+("telefono tenga el modo anfitrion USB activo.","USB-Hostmodus am Smartphone aktiv ist."),
+("Abre ","Öffne "),(" en ese navegador."," in diesem Browser."),
+("Busca ","Suche nach "),(" y pon "," und stelle "),("tambien ","auch "),("Si aparece una casilla de WebHID, activala.","Aktiviere WebHID, falls diese Option angezeigt wird."),
+("Pulsa ","Tippe auf "),(" y vuelve aqui."," und kehre anschliessend hierher zurück."),
+("En ordenador funciona con Chrome, Edge u Opera. Firefox y Safari ","Auf dem Computer funktioniert dies mit Chrome, Edge oder Opera. Firefox und Safari "),
+("no implementan WebHID.","unterstützen kein WebHID."),
+("Tu navegador va sobre Chromium ","Dein Browser basiert auf Chromium "),
+("que ya trae WebHID, ","mit WebHID, "),
+("pero viene apagado porque todavia esta en pruebas.","die Funktion ist jedoch noch nicht aktiviert."),
+("desconocido","unbekannt"),("no llega a Android hasta Chromium ","steht auf Android erst ab Chromium "),
+("Para probarlo hoy, instala ","Zum Testen installiere "),(" desde "," aus dem "),
+("son aplicaciones aparte y conviven con tu navegador normal. ","Die Testversionen können parallel installiert werden. "),
+("Despues:","Danach:"),("Si prefieres esperar, Chromium 157 lo trae activado sin tocar nada.","Oder warte auf eine offiziell unterstützte Version."),
+("si' : 'no","ja' : 'nein"),("Diagnostico: Chromium ","Diagnose: Chromium "),
+("El navegador no encontro ningun teclado compatible.","Der Browser hat kein kompatibles Makropad gefunden."),
+("Repasa por este orden:","Prüfe der Reihe nach:"),
+("El teclado tiene que estar enchufado al telefono ","Das Makropad muss bereits mit dem Smartphone verbunden sein "),
+("antes","bevor"),(" de pulsar Conectar.","du auf Verbinden tippst."),
+("El cable o adaptador debe llevar datos. Muchos cables USB-C solo dan corriente.","Das USB-Kabel muss Daten übertragen können. Einige USB-C-Kabel übertragen nur Strom."),
+("Al enchufarlo, Android pregunta si permites el acceso al dispositivo USB. ","Android fragt beim Verbinden nach der USB-Zugriffsberechtigung. "),
+("Hay que aceptar. Si no aparecio, desenchufa y vuelve a enchufar.","Bestätige die Anfrage. Falls sie nicht erscheint, stecke das Makropad erneut ein."),
+("Si el teclado enciende sus luces, recibe corriente, pero eso no ","Leuchtende LEDs bestätigen nur die Stromversorgung, "),
+("garantiza que haya datos.","nicht die Datenverbindung."),
+("Si aun asi no sale, pulsa ","Wenn das Gerät weiterhin fehlt, tippe auf "),
+(" para ver la lista "," für die Liste "),
+("completa de dispositivos USB que ve el navegador.","aller vom Browser erkannten USB-Geräte."),
+("la conexion","die Verbindung"),
+("Abriendo el selector de dispositivos del navegador...","Geräteauswahl des Browsers wird geöffnet …"),
+("Layout desconocido: se usa una rejilla generica","Unbekanntes Layout: Es wird eine Standardanordnung verwendet"),
+("Abriendo la lista completa de dispositivos USB...","USB-Geräteliste wird geöffnet …"),
+("La lista del navegador salio vacia, asi que no llega ningun ","Die Geräteliste ist leer. Das Smartphone erkennt "),
+("dispositivo USB al telefono. El problema esta en el cable, el ","kein USB-Gerät. Prüfe das Datenkabel, "),
+("adaptador OTG o el permiso de Android, no en la pagina.","den OTG-Adapter und die Android-USB-Berechtigung."),
+("colecciones: ","Sammlungen: "),("ninguna","keine"),
+("Este modelo si esta en la lista de conocidos. Conectando...","Dieses Modell ist bekannt. Verbindung wird hergestellt …"),
+("Este modelo no esta en la lista de VID/PID conocidos. Lo intento ","Dieses Modell ist nicht in der Geräteliste enthalten. Verbindung wird trotzdem "),
+("igualmente: si responde, funciona.","versucht."),
+("Selector cerrado sin elegir nada.","Geräteauswahl ohne Auswahl geschlossen."),
+("No se pudo hablar con el dispositivo: ","Kommunikation mit dem Gerät fehlgeschlagen: "),
+("Si los datos de arriba son los de tu teclado macro, pasamelos y lo ","Wenn die Angaben oben zu deinem Makropad gehören, können wir das Modell "),
+("anado a la lista de modelos reconocidos.","zur Liste ergänzen."),
+("Pulsa las teclas del macropad sin parar","Drücke während der Diagnose wiederholt die Makropad-Tasten"),
+(" y gira la rueda durante "," und drehe den Regler während "),
+("los proximos segundos. La pantalla se quedara quieta mientras escucha.","der nächsten Sekunden. Der Bildschirm reagiert während der Messung möglicherweise verzögert."),
+("escucha bulk:","Bulk-Leseversuch:"),("escucha req:","USB-Request-Leseversuch:"),("escrito:","gesendet:"),("respuesta:","Antwort:"),("descriptor comun:","Standarddeskriptor:"),
+("generico","Standard"),("'Conectar'","'Verbinden'"),("'Sin conectar'","'Nicht verbunden'"),("'Toca conectar para empezar'","'Zum Starten verbinden'"),("Teclado desconectado","Makropad getrennt"),
+("'Desconectar'","'Trennen'"),("perfiles","Profile"),("capas","Ebenen"),("'Perfil '","'Profil '"),("Capa estandar","Standardebene"),("Capa Fn","Fn-Ebene"),("Capa 3","Ebene 3"),("Capa 4","Ebene 4"),("'Capa '","'Ebene '"),
+("el cambio de perfil","den Profilwechsel"),("el cambio de capa","den Ebenenwechsel"),
+("Tecla ","Taste "),("Rueda izquierda","Drehregler links"),("Rueda (pulsar)","Drehregler drücken"),("Rueda derecha","Drehregler rechts"),("Rueda ","Drehregler "),
+("tipo ","Typ "),("Tecla actualizada","Taste aktualisiert"),("la asignacion","die Tastenbelegung"),
+("'Elegir funcion'","'Funktion auswählen'"),("'Combinacion'","'Tastenkombination'"),("Elige modificadores y despues la tecla base.","Wähle zuerst die Zusatztasten und danach die Haupttaste."),
+("Solo modificadores","Nur Zusatztasten"),("Mover el cursor","Mauszeiger bewegen"),("Arriba","Oben"),("Abajo","Unten"),("Izquierda","Links"),("Derecha","Rechts"),("Pixeles por pulsacion","Pixel je Tastendruck"),("'Asignar'","'Zuweisen'"),
+("Este layout no declara efectos.","Für dieses Layout sind keine Effekte hinterlegt."),("Efecto aplicado","Effekt angewendet"),("el cambio de efecto","den Effektwechsel"),("el ajuste de luz","die Beleuchtungseinstellung"),
+("Leyendo macros...","Makros werden gelesen …"),("la lectura de macros","das Einlesen der Makros"),(" bytes usados"," Byte belegt"),("Drehregler izquierda","Drehregler links"),("Drehregler derecha","Drehregler rechts"),("Taste actualizada","Taste aktualisiert"),("Sin eventos todavia","Noch keine Ereignisse"),
+("Retardo en ms antes del siguiente evento","Verzögerung in ms bis zum nächsten Ereignis"),("'Anadir evento'","'Ereignis hinzufügen'"),("Raton y rueda","Maus und Mausrad"),("Teclas (se anade pulsar y soltar)","Tasten (Drücken und Loslassen)"),("Rueda arriba","Mausrad aufwärts"),("Rueda abajo","Mausrad abwärts"),
+("Detener grabacion","Aufzeichnung beenden"),("Grabar teclado","Tastatureingaben aufzeichnen"),("Grabando: pulsa teclas en un teclado fisico","Aufzeichnung läuft: Drücke Tasten auf einer angeschlossenen Tastatur"),("Grabacion detenida","Aufzeichnung beendet"),
+("Version de protocolo","Protokollversion"),("Bateria","Akku"),("sin bateria","kein Akku"),("Numero de serie","Seriennummer"),("Producto","Produkt"),("Perfiles","Profile"),("Capas","Ebenen"),("Teclas","Tasten"),("Leyendo toda la configuracion...","Gesamte Konfiguration wird gelesen …"),
+("Configuracion exportada","Konfiguration exportiert"),("la exportacion","den Export"),("El archivo es de otro modelo.","Diese Datei gehört zu einem anderen Modell."),("Escribirlo igualmente?","Trotzdem auf das Gerät schreiben?"),("Configuracion importada","Konfiguration importiert"),("la importacion","den Import"),
+("Color guardado","Farbe gespeichert"),("el cambio de color","die Farbänderung"),("Colores actualizados","Farben aktualisiert"),("la lectura de colores","das Einlesen der Farben"),("las macros no caben en el teclado","Die Makros überschreiten den Gerätespeicher"),
+("Macros guardadas","Makros gespeichert"),("el guardado de macros","das Speichern der Makros"),("Suspension actualizada","Standby-Einstellung aktualisiert"),("el ajuste de suspension","die Standby-Einstellung"),
+("Borrar todas las macros del teclado?","Alle Makros auf dem Gerät löschen?"),("Macros borradas","Makros gelöscht"),("el borrado de macros","das Löschen der Makros"),
+("Restablecer el teclado a valores de fabrica?","Das Makropad auf Werkseinstellungen zurücksetzen?"),("Teclado restablecido","Makropad zurückgesetzt"),("el restablecimiento","das Zurücksetzen"),
+("Teclado autorizado: pulsa Conectar","Makropad autorisiert: Tippe auf Verbinden"),
+("Cat.loadCatalog(navigator.language.startsWith('es') ? 'es' : 'en')","Cat.loadCatalog('de')")
+],
+"js/android.js":[
+("bulk + lectura encolada","Bulk + wartende Antwort"),("request + lectura encolada","USB-Request + wartende Antwort"),("bulk + bulk","Bulk + Bulk"),("control + lectura encolada","Steuerbefehl + wartende Antwort"),("control + bulk","Steuerbefehl + Bulk"),
+("el teclado no respondio","Das Makropad antwortet nicht"),("Android no ve ningun dispositivo USB HID","Android erkennt kein USB-HID-Gerät"),("falta aceptar el permiso USB; repite la prueba","USB-Berechtigung fehlt. Bestätige sie und wiederhole den Test."),
+("falta aceptar el permiso USB; repite el diagnostico","USB-Berechtigung fehlt. Bestätige sie und starte die Diagnose erneut."),
+("El sistema del telefono no deja pasar trafico USB a este teclado.","Android blockiert die USB-Kommunikation mit diesem Makropad."),
+("Suele ser la capa de perifericos para juegos, que se queda con los teclados ","Möglicherweise belegt eine Gaming-Software die Tastatureingaben "),
+("y ratones al enchufarlos. En RedMagic se llama ","und Mausanschlüsse. Auf RedMagic heisst diese Funktion "),
+("Cierra con la ","Schliesse mit "),
+(" la tarjeta que sale al enchufar el teclado."," die eingeblendete Gerätekarte, falls vorhanden."),
+("Busca sus ajustes en ","Suche die zugehörigen Einstellungen unter "),
+(" o en el espacio de juego, y "," oder in einer Gaming-App und "),
+("desactiva el mapeo o la deteccion de perifericos.","deaktiviere dort die automatische Zuordnung von Eingabegeräten."),
+("Si no aparece, en ","Wenn dies nicht hilft, öffne "),
+(", mostrando las del ",", zeige auch "),
+("sistema, forzala a detenerse o desactivala.","System-Apps an und deaktiviere die betreffende App gegebenenfalls."),
+("Desenchufa y vuelve a enchufar el teclado, y prueba otra vez.","Trenne das Makropad, verbinde es erneut und wiederhole den Test."),
+("Tambien vale la pena probar con un concentrador USB en medio: a veces la ","Ein zwischengeschalteter USB-Hub kann in manchen Fällen helfen, da "),
+("capa de juegos solo se queda con lo que se enchufa directo.","Gaming-Software manchmal nur direkt angeschlossene Geräte übernimmt."),
+("Android no ve ningun dispositivo USB con interfaz HID. Revisa el cable ","Android erkennt kein USB-Gerät mit HID-Schnittstelle. Prüfe das Kabel "),
+("y el adaptador OTG.","und den OTG-Adapter."),
+("Probando ","Prüfe "),("Acepta el permiso USB que pide Android para ","Bestätige die Android-USB-Berechtigung für "),
+("permiso denegado","Berechtigung verweigert"),("interfaz ","Schnittstelle "),("ninguna interfaz contesto","keine Schnittstelle antwortet"),
+("Pulsa <b>Diagnostico USB</b> y pulsa las teclas del macropad ","Tippe auf <b>USB-Diagnose</b> und betätige die Makropad-Tasten "),
+("mientras corre: esa prueba dice si el teclado nos llega a hablar.","während des Tests. So lässt sich prüfen, ob Daten ankommen.")
+],
+"js/catalog.js":[
+("let lang = 'es'","let lang = 'de'"),("preferred = 'es'","preferred = 'de'"),("Sin layout para ","Kein Layout für "),
+("'Desactivada'","'Deaktiviert'"),("'Rueda abajo'","'Mausrad abwärts'"),("'Rueda arriba'","'Mausrad aufwärts'"),
+("'Mover cursor'","'Mauszeiger bewegen'"),("'Abrir web'","'Webseite öffnen'")
+],
+"js/macros.js":[
+("'Clic izquierdo'","'Linksklick'"),("'Clic derecho'","'Rechtsklick'"),("'Clic central'","'Mittelklick'"),("'Atras'","'Zurück'"),("'Adelante'","'Vorwärts'"),
+("'pulsar'","'drücken'"),("'soltar'","'loslassen'"),("'raton '","'Maus '"),
+("'rueda arriba'","'Mausrad aufwärts'"),("'rueda abajo'","'Mausrad abwärts'"),("'rueda derecha'","'Mausrad nach rechts'"),("'rueda izquierda'","'Mausrad nach links'"),
+("'evento'","'Ereignis'")
+],
+"js/hid.js":[("'sin nombre'","'ohne Namen'"),("El dispositivo no respondio a tiempo","Zeitüberschreitung: Das Gerät antwortet nicht")],
+"android/app/src/main/java/com/riderdeck/macropad/UsbHidBridge.kt":[
+("ERR:dispositivo no encontrado","ERR:USB-Gerät nicht gefunden"),
+("ERR:sin permiso de Android","ERR:Android-USB-Berechtigung fehlt"),
+("ERR:interfaz inexistente","ERR:USB-Schnittstelle existiert nicht"),
+("ERR:no se pudo abrir el dispositivo","ERR:USB-Gerät konnte nicht geöffnet werden"),
+("ERR:otra cosa tiene tomada la interfaz","ERR:USB-Schnittstelle bereits belegt"),
+("ERR:la interfaz no tiene endpoint de entrada","ERR:USB-Schnittstelle ohne Eingangs-Endpunkt"),
+("ERR:sin conexion","ERR:Keine Verbindung"),
+("ERR:sin endpoint de entrada","ERR:Kein Eingangs-Endpunkt"),
+("ERR:datos invalidos","ERR:Ungültige Daten"),
+("ERR:el teclado no respondio","ERR:Das Makropad antwortet nicht"),
+("ERR:fallo al escribir","ERR:Schreibvorgang fehlgeschlagen"),
+("ERR:sin endpoint de salida","ERR:Kein Ausgangs-Endpunkt"),
+("ERR:no se pudo preparar la lectura","ERR:Lesevorgang konnte nicht vorbereitet werden"),
+("ERR:no se pudo encolar la lectura","ERR:Leseanforderung konnte nicht gestartet werden")
+],
+"android/app/src/main/res/values/strings.xml":[("<string name=\"app_name\">MacroPad</string>","<string name=\"app_name\">MacroPad DE</string>")]
+}
+for rel,pairs in translations.items():
+    p=root/rel
+    original=p.read_text(encoding="utf-8")
+    value=original
+    absent=[]
+    matched=0
+    for old,new in pairs:
+        if old not in value:
+            absent.append(old)
+            continue
+        value=value.replace(old,new)
+        matched+=1
+    if value!=original: p.write_text(value,encoding="utf-8",newline="")
+    print(f"LOCALE {rel}: {matched}/{len(pairs)} matches, missing={len(absent)}, chars={len(value)}")
+    if absent: print("  MISSING: "+" | ".join(absent[:15]))

@@ -1,0 +1,83 @@
+Die lokal ausführbare Softwarearbeit ist abgeschlossen und dokumentiert. P0-Protokoll/Makros/Import/Reset, die fehlenden Studio-Funktionen, der optionale Windows-Hostpfad und der Android-Build wurden umgesetzt beziehungsweise gehärtet. Alle 32 Node-Tests, beide nicht ausführenden Windows-Host-Selftests, die Syntaxprüfung, `git diff --check`, der Offline-Android-Build, die APK-Signatur und sämtliche 230 eingebetteten Web-Assets sind grün.
+
+Nicht als bestanden deklariert sind die acht Browser-E2E-Tests und sämtliche realen Hardwareprüfungen. Es wurde weder auf HID geschrieben noch Host-Eingabe ausgeführt, Firmware geflasht, ein APK installiert oder etwas veröffentlicht.
+
+## Wesentliche Ergebnisse
+
+- Der bekannte k6_n1-Konfigurationsrahmen mit 14 Byte Kerndaten wird wieder akzeptiert. Angegebene Paketlängen, Kurzantworten und falsche Subcommands werden weiterhin streng abgewiesen: [protocol.js](C:/Users/Game/macropad-fix/js/protocol.js:50).
+- Profilduplikation, detaillierter Profilvergleich, Batch-Zuweisung und begrenztes projektweites Undo/Redo wurden als immutable öffentliche Operationen ergänzt: [studio-project.js](C:/Users/Game/macropad-fix/js/studio-project.js:89).
+- Diese Funktionen sind in die bestehende Studio-Ansicht eingebunden; Undo/Redo reagiert unmittelbar nach Profil-, Binding-, Batch- und RGB-Änderungen: [studio-ui.js](C:/Users/Game/macropad-fix/js/studio-ui.js:22), [index.html](C:/Users/Game/macropad-fix/index.html:220).
+- Der bestehende Aktionseditor, die Makro-Timeline mit eigenem Undo/Redo und die RGB-Vorschau wurden geprüft und beibehalten. Es wurde keine nicht bestätigte Firmwarefähigkeit erfunden.
+- Der optionale Windows-Host akzeptiert nur noch Ereignisse, die durch Raw Input als exaktes Ziel `36AE:246F` verifiziert wurden: [host-engine.mjs](C:/Users/Game/macropad-fix/host/host-engine.mjs:5), [rawinput.ps1](C:/Users/Game/macropad-fix/host/rawinput.ps1:80).
+- Host-Berechtigungen sind fail-closed: unbekannte Felder werden abgewiesen, Policies werden eingefroren, URL-Allowlisten sind auf HTTP(S)-Origins begrenzt und Programme benötigen absolute lokale Windows-Pfade.
+- Dry-run bleibt Standard. Aktiver Hostmodus benötigt weiterhin eine ausdrückliche Berechtigungsdatei und jetzt zusätzlich einen expliziten Dispatcher.
+- Der CLI-Selftest ist importierbar, sodass sein gesamter Konfigurationspfad ohne Kindprozess und ohne Hostaktionen geprüft werden kann: [studio-host.mjs](C:/Users/Game/macropad-fix/host/studio-host.mjs:84).
+- Die Umsetzung folgte den festgelegten öffentlichen Testgrenzen und Rot→Grün-Zyklen; die neuen adversarial Tests befinden sich unter [studio-operations.mjs](C:/Users/Game/macropad-fix/tests/studio-operations.mjs:1) und [host-security.mjs](C:/Users/Game/macropad-fix/tests/host-security.mjs:1).
+
+## Endgültige lokale Verifikation
+
+```text
+FINAL_NODE_TOTAL=32 FINAL_NODE_FAILED=0
+
+PASS: Windows Raw Input declarations compiled; no device capture or automation started
+PASS: Windows SendInput declarations compiled; no key was sent
+
+FINAL_RAWINPUT_EXIT=0
+FINAL_SENDINPUT_EXIT=0
+FINAL_DIFF_EXIT=0
+JavaScript/ESM syntax failures: 0
+```
+
+Der Android-Build lief vollständig offline:
+
+```text
+Gradle 8.13
+Kotlin 2.0.21
+Launcher JVM: 17.0.21
+Daemon JVM: JDK 17.0.21
+> Task :app:copyWebAssets
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 16s
+36 actionable tasks: 4 executed, 32 up-to-date
+```
+
+Der finale lokale Debug-Build ist hier verfügbar:
+
+[app-debug.apk](C:/Users/Game/macropad-fix/android/app/build/outputs/apk/debug/app-debug.apk)
+
+```text
+Package:       com.riderdeck.macropad.usbfix
+versionCode:   4
+versionName:   1.3.0-beta.1
+APK bytes:     6053352
+APK SHA-256:   a2b9db63724f2a45f2d0fb97d9dad993921e15c511d5100518742a33ac7c0cb4
+
+APK Signature Scheme v2: true
+Signer: C=US, O=Android, CN=Android Debug
+Certificate SHA-256:
+8c707d3dda3a83eae51144bf1986480ed0ea3d005cd5550346426f38f36f06bc
+
+Embedded source assets: 230
+Missing assets:         0
+Hash mismatches:        0
+```
+
+Das APK ist ein lokaler Debug-Build, kein Release-Build. Es wurde nicht auf einem Telefon installiert.
+
+## Offene, sauber getrennte Gates
+
+- `BLOCKED_TOOLING – Browser-E2E`: Alle acht Puppeteer-Fälle scheiterten beim Browserstart mit `spawn EPERM`. Ein zweiter Versuch über einen direkt gestarteten Headless-Chrome öffnete keinen DevTools-Endpunkt und endete mit `DevTools endpoint unavailable`. Alle Testdateien bestehen den Syntaxcheck, aber ich beanspruche ausdrücklich keinen Browser-PASS.
+- `BLOCKED_HARDWARE – USB`: Reales Readback, Button-zu-HID-Zuordnung, LED-Status/Reihenfolge/Typ, tatsächliche Makroausführung, physische Speichergrenzen und Wiederherstellung nach einem unterbrochenen Schreibvorgang sind nicht ohne kontrollierte Hardwaretests verifizierbar.
+- `BLOCKED_HARDWARE – Host`: Reale Raw-Input-Zuordnung und aktives `SendInput` wurden gemäß Auftrag nicht ausgeführt.
+- `BLOCKED_PROVENANCE`: Der Ausgangsbaum enthielt bereits 14 geänderte und zahlreiche unversionierte Dateien. Deshalb wurde kein Commit erzeugt und nichts breit gestaged. Ein Commit hätte vorhandene Nutzerarbeit nicht sicher von dieser Änderung trennen können.
+- `BLOCKED_RELEASE`: Kein Release ohne browserfähige Regression, exakten Source-Commit, physische Abnahme und ausdrückliche Veröffentlichungsfreigabe.
+
+Der isolierte Offline-Gradle-Cache liegt im bereits ignorierten Verzeichnis `android/.gradle/isolated-home`. Er wurde nicht automatisch gelöscht.
+
+## Dokumentation
+
+- Vollständiger Implementierungsbericht mit Rot→Grün-Belegen, Rohresultaten, Toolingfehlern, APK-Daten und Grenzen: [IMPLEMENTATION_REPORT.md](C:/Users/Game/macropad-fix/docs/IMPLEMENTATION_REPORT.md:1)
+- Gemessener Backlogstatus: [BACKLOG.md](C:/Users/Game/macropad-fix/docs/BACKLOG.md:18)
+- Finale Test- und Gatematrix: [TEST_MATRIX.md](C:/Users/Game/macropad-fix/docs/TEST_MATRIX.md:16)
+
+Der bestehende Dirty-Tree wurde erhalten; es gab kein `reset`, `clean`, Checkout fremder Änderungen, Löschen von Nutzerdaten, HID-Schreiben, Host-Input, Telefoninstallation oder Publishing.

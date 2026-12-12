@@ -52,11 +52,11 @@ export async function ensurePermission(device, onWaiting) {
 
 // Formas de mover un reporte por USB. Cual funciona depende del teclado y del
 // telefono, asi que se prueban todas y se recuerda la que conteste.
+// Android 17 / SM-A356B: UsbRequest.requestWait stuerzt nativ ab.
+// Bis zur Klaerung ausschliesslich synchrone Transferwege benutzen.
 export const STRATEGIES = [
-  { id: 1, name: 'bulk + lectura encolada', needsOut: true },
-  { id: 2, name: 'request + lectura encolada', needsOut: true },
-  { id: 3, name: 'bulk + bulk', needsOut: true },
-  { id: 4, name: 'control + bulk', needsOut: false },
+  { id: 3, name: 'Bulk + Bulk', needsOut: true },
+  { id: 4, name: 'Steuerbefehl + Bulk', needsOut: false },
 ];
 
 export class AndroidTransport {
@@ -109,8 +109,8 @@ export class AndroidTransport {
     return this._enqueue(async () => {
       const reply = window.AndroidHid.transfer(this._frameHex(cmd, payload), timeout);
       if (reply.startsWith('ERR:')) throw new Error(reply.slice(4));
-      if (!reply) throw new Error('el teclado no respondio');
-      // Devuelve el control al navegador para que la interfaz siga viva.
+      if (!reply) throw new Error('Das Makropad antwortet nicht');
+      // Devuelve el control al navegador para que la Schnittstelle siga viva.
       await wait(0);
       return unhex(reply);
     });
@@ -129,13 +129,17 @@ export class AndroidTransport {
 }
 
 /**
- * Elige interfaz por prueba: le pregunta la configuracion y se queda con la
+ * Elige Schnittstelle por prueba: le pregunta la configuracion y se queda con la
  * primera que contesta algo con sentido. Estos teclados exponen varias
  * interfaces HID y solo una entiende el protocolo.
  */
+export function isConfigResponse(reply) {
+  return reply?.length >= 5 && (reply[0] === 0xaa || reply[0] === 6) && reply[1] === 5;
+}
+
 async function probe(device, onStep) {
   const candidates = [...device.interfaces].sort((a, b) => {
-    // La interfaz de configuracion no es la del teclado de arranque y suele
+    // La Schnittstelle de configuracion no es la del teclado de arranque y suele
     // mover paquetes de 64 bytes.
     const score = (i) => (i.subclass === 0 ? 0 : 1) + (i.packetSize === 64 ? 0 : 2);
     return score(a) - score(b);
@@ -153,13 +157,15 @@ async function probe(device, onStep) {
       try {
         await transport.open();
         const reply = await transport.send(6, [5], 1500);
-        if (reply[0] === 6 && reply[1] === 5) return transport;
+        console.info('MP_PROBE', iface.index, s.id, reply.length, Array.from(reply.slice(0, 8)).join(','));
+        if (isConfigResponse(reply)) return transport;
         if (reply.some((b) => b !== 0) && !fallback) {
           fallback = { index: iface.index, strategy: s.id };
         }
         await transport.close();
-      } catch {
-        try { await transport.close(); } catch { /* seguimos probando */ }
+      } catch (err) {
+        console.info('MP_PROBE_ERROR', iface.index, s.id, err.message);
+        try { await transport.close(); } catch { /* USB-Verbindung bereits geschlossen */ }
       }
     }
   }
@@ -178,11 +184,11 @@ async function probe(device, onStep) {
  */
 export function deepTest(listenMs = 2500) {
   const devices = listDevices();
-  if (!devices.length) return { error: 'Android no ve ningun dispositivo USB HID' };
+  if (!devices.length) return { error: 'Android erkennt kein USB-HID-Gerät' };
   const device = devices[0];
   if (!device.hasPermission) {
     window.AndroidHid.requestPermission(device.id);
-    return { error: 'falta aceptar el permiso USB; repite la prueba' };
+    return { error: 'USB-Berechtigung fehlt. Bestätige sie und wiederhole den Test.' };
   }
   try {
     return { device, report: JSON.parse(window.AndroidHid.deepTest(device.id, '0605', listenMs)) };
@@ -193,17 +199,17 @@ export function deepTest(listenMs = 2500) {
 
 /**
  * Informe completo: descriptores sobre una conexion limpia y despues los
- * intentos de dialogo con la interfaz propietaria. No toca las interfaces del
+ * intentos de dialogo con la Schnittstelle propietaria. No toca las interfaces del
  * teclado, porque apartarlas a la fuerza puede tumbar la conexion entera.
  */
 export function diagnose() {
   const devices = listDevices();
-  if (!devices.length) return { error: 'Android no ve ningun dispositivo USB HID' };
+  if (!devices.length) return { error: 'Android erkennt kein USB-HID-Gerät' };
   const out = [];
   for (const device of devices) {
     if (!device.hasPermission) {
       window.AndroidHid.requestPermission(device.id);
-      out.push({ device, report: { error: 'falta aceptar el permiso USB; repite el diagnostico' } });
+      out.push({ device, report: { error: 'USB-Berechtigung fehlt. Bestätige sie und starte die Diagnose erneut.' } });
       continue;
     }
     let report;
@@ -227,19 +233,19 @@ export function diagnose() {
 // controles en pantalla. Cuando lo hacen, el sistema entrega un dispositivo
 // abierto pero no deja pasar ninguna transferencia.
 const BLOCKED =
-  'El sistema del telefono no deja pasar trafico USB a este teclado.<br><br>' +
-  'Suele ser la capa de perifericos para juegos, que se queda con los teclados ' +
-  'y ratones al enchufarlos. En RedMagic se llama <b>Gravity X</b>.<br><br>' +
+  'Android blockiert die USB-Kommunikation mit diesem Makropad.<br><br>' +
+  'Möglicherweise belegt eine Gaming-Software die Tastatureingaben ' +
+  'und Mausanschlüsse. Auf RedMagic heisst diese Funktion <b>Gravity X</b>.<br><br>' +
   '<ol class="steps tight">' +
-  '<li>Cierra con la <b>X</b> la tarjeta que sale al enchufar el teclado.</li>' +
-  '<li>Busca sus ajustes en <b>Ajustes</b> o en el espacio de juego, y ' +
-  'desactiva el mapeo o la deteccion de perifericos.</li>' +
-  '<li>Si no aparece, en <b>Ajustes, Aplicaciones</b>, mostrando las del ' +
-  'sistema, forzala a detenerse o desactivala.</li>' +
-  '<li>Desenchufa y vuelve a enchufar el teclado, y prueba otra vez.</li>' +
+  '<li>Schliesse mit <b>X</b> die eingeblendete Gerätekarte, falls vorhanden.</li>' +
+  '<li>Suche die zugehörigen Einstellungen unter <b>Ajustes</b> oder in einer Gaming-App und ' +
+  'deaktiviere dort die automatische Zuordnung von Eingabegeräten.</li>' +
+  '<li>Wenn dies nicht hilft, öffne <b>Ajustes, Aplicaciones</b>, zeige auch ' +
+  'System-Apps an und deaktiviere die betreffende App gegebenenfalls.</li>' +
+  '<li>Trenne das Makropad, verbinde es erneut und wiederhole den Test.</li>' +
   '</ol>' +
-  'Tambien vale la pena probar con un concentrador USB en medio: a veces la ' +
-  'capa de juegos solo se queda con lo que se enchufa directo.';
+  'Ein zwischengeschalteter USB-Hub kann in manchen Fällen helfen, da ' +
+  'Gaming-Software manchmal nur direkt angeschlossene Geräte übernimmt.';
 
 /**
  * Busca el teclado, pide permiso y devuelve un transporte listo.
@@ -250,8 +256,8 @@ export async function connectAndroid(report = () => {}) {
   const devices = listDevices();
   if (!devices.length) {
     throw new Error(
-      'Android no ve ningun dispositivo USB con interfaz HID. Revisa el cable ' +
-      'y el adaptador OTG.'
+      'Android erkennt kein USB-Gerät mit HID-Schnittstelle. Prüfe das Kabel ' +
+      'und den OTG-Adapter.'
     );
   }
 
@@ -267,24 +273,24 @@ export async function connectAndroid(report = () => {}) {
 
   for (const device of ordered) {
     const label = `${device.name} (${device.vendorId.toString(16)}:${device.productId.toString(16)})`;
-    report(`Probando ${label}...`);
+    report(`Prüfe ${label}...`);
     const granted = await ensurePermission(device, () =>
-      report(`Acepta el permiso USB que pide Android para ${label}.`)
+      report(`Bestätige die Android-USB-Berechtigung für ${label}.`)
     );
     if (!granted) {
-      errors.push(`${label}: permiso denegado`);
+      errors.push(`${label}: Berechtigung verweigert`);
       continue;
     }
     const transport = await probe(device, (iface, s) =>
-      report(`${label}: interfaz ${iface.index}, ${s.name}...`)
+      report(`${label}: Schnittstelle ${iface.index}, ${s.name}...`)
     );
     if (transport) return transport;
-    errors.push(`${label}: ninguna interfaz contesto`);
+    errors.push(`${label}: Keine Schnittstelle antwortet`);
   }
   try { window.AndroidHid.close(); } catch { /* ya cerrado */ }
   throw new Error(
     errors.join('. ') +
-    '.<br><br>Pulsa <b>Diagnostico USB</b> y pulsa las teclas del macropad ' +
-    'mientras corre: esa prueba dice si el teclado nos llega a hablar.'
+    '.<br><br>Tippe auf <b>USB-Diagnose</b> und betätige die Makropad-Tasten ' +
+    'während des Tests. So lässt sich prüfen, ob Daten ankommen.'
   );
 }

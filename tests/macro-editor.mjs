@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {MacroHistory} from '../js/macro-editor.js';
+const input=[{type:2,code:4,action:1,delay:40},{type:2,code:4,action:2,delay:20}];
+const original=JSON.stringify(input);
+const h=new MacroHistory(input);
+h.apply({type:'duplicate',indices:[0,1]});
+assert.equal(h.events.length,4);
+h.apply({type:'move',from:2,to:0});
+assert.equal(h.events[0].action,1);
+h.apply({type:'setDelay',index:0,delay:70});
+assert.equal(h.events[0].delay,70);
+h.undo();assert.equal(h.events[0].delay,40);
+h.undo();h.undo();assert.deepEqual(h.events,input);
+h.redo();assert.equal(h.events.length,4);
+assert.equal(JSON.stringify(input),original,'original input must remain unchanged');
+assert.throws(()=>h.apply({type:'setDelay',index:0,delay:70000}),/delay|Zeit|ungültig|grenze/i);
+console.log('PASS: offline macro edit, immutable undo/redo and bounds');

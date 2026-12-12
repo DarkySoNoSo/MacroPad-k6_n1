@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="de-CH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1116">
-<title>MacroPad Movil</title>
+<title>MacroPad – Deutsch</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
@@ -15,11 +15,11 @@
   <div class="brand">
     <span class="dot" id="statusDot"></span>
     <div>
-      <div class="title" id="deviceName">Sin conectar</div>
-      <div class="sub" id="deviceSub">Toca conectar para empezar</div>
+      <div class="title" id="deviceName">Nicht verbunden</div>
+      <div class="sub" id="deviceSub">Zum Starten verbinden</div>
     </div>
   </div>
-  <button class="btn primary" id="connectBtn">Conectar</button>
+  <button class="btn primary" id="connectBtn">Verbinden</button>
 </header>
 
 <div id="banner" class="banner hidden"></div>
@@ -36,23 +36,23 @@
     <div class="board-wrap">
       <div class="board" id="board"></div>
     </div>
-    <p class="hint">Toca una tecla, en el dibujo o en la lista, para cambiarla.</p>
+    <p class="hint">Tippe auf eine Taste in der Darstellung oder der Liste, um sie zu ändern.</p>
     <div class="card" id="keyDetail" hidden>
       <div class="row">
         <div>
-          <div class="muted small" id="keyDetailTitle">Tecla</div>
+          <div class="muted small" id="keyDetailTitle">Taste</div>
           <div class="big" id="keyDetailName">—</div>
           <div class="muted small" id="keyDetailValue"></div>
         </div>
-        <input type="color" id="keyColor" title="Color de esta tecla">
+        <input type="color" id="keyColor" title="Farbe dieser Taste">
       </div>
       <div class="row gap">
-        <button class="btn primary grow" id="btnAssign">Cambiar funcion</button>
-        <button class="btn ghost" id="btnDisable">Desactivar</button>
+        <button class="btn primary grow" id="btnAssign">Funktion ändern</button>
+        <button class="btn ghost" id="btnDisable">Deaktivieren</button>
       </div>
     </div>
     <div class="card">
-      <h2>Todas las teclas</h2>
+      <h2>Alle Tasten</h2>
       <div class="key-list" id="keyList"></div>
     </div>
   </section>
@@ -60,88 +60,342 @@
   <!-- --------------------------------------------------------------- luz -->
   <section class="view hidden" id="view-light">
     <div class="card">
-      <h2>Efecto</h2>
+      <h2>Lichteffekt</h2>
       <div class="chips" id="effectList"></div>
     </div>
     <div class="card">
-      <h2>Ajustes de luz</h2>
+      <h2>LED-Schnellwahl</h2>
+      <div class="row gap wrap">
+        <button class="btn" data-light-quick="off">Aus</button>
+        <button class="btn" data-light-quick="dim">Gedimmt</button>
+        <button class="btn" data-light-quick="bright">Hell</button>
+        <button class="btn ghost" id="btnLightRestore" disabled>Vorherige Einstellung</button>
+      </div>
+      <p class="muted small">Die Einstellung wird auf dem Makropad gespeichert und anschliessend zurückgelesen.</p>
+    </div>
+    <div class="card">
+      <h2>Beleuchtungseinstellungen</h2>
       <label class="field">
-        <span>Brillo <b id="brightVal">3</b></span>
+        <span>Helligkeit <b id="brightVal">3</b></span>
         <input type="range" id="brightness" min="0" max="4" step="1">
       </label>
       <label class="field">
-        <span>Velocidad <b id="speedVal">1</b></span>
+        <span>Geschwindigkeit <b id="speedVal">1</b></span>
         <input type="range" id="speed" min="0" max="4" step="1">
       </label>
       <label class="field switch">
-        <span>Direccion invertida</span>
+        <span>Richtung umkehren</span>
         <input type="checkbox" id="direction">
       </label>
       <label class="field switch">
-        <span>Color fijo</span>
+        <span>Feste Farbe</span>
         <input type="checkbox" id="fixedColor">
       </label>
       <label class="field" id="colorField">
-        <span>Color</span>
+        <span>Farbe</span>
         <input type="color" id="lightColor">
       </label>
     </div>
     <div class="card">
-      <h2>Color por tecla</h2>
-      <p class="muted small">Disponible cuando el efecto es <i>custom</i>. Cambia el color desde la pestana Teclas.</p>
-      <button class="btn ghost" id="btnReadColors">Releer colores del teclado</button>
+      <h2>Farbe je Taste</h2>
+      <p class="muted small">Verfügbar beim Effekt <i>Benutzerdefiniert</i>. Die Farbe stellst du unter Tasten ein.</p>
+      <button class="btn ghost" id="btnReadColors">Tastenfarben neu auslesen</button>
     </div>
   </section>
 
   <!-- ------------------------------------------------------------ macros -->
   <section class="view hidden" id="view-macros">
     <div class="card">
-      <h2>Macros</h2>
+      <h2>Makros</h2>
       <div class="chips" id="macroList"></div>
       <div class="muted small" id="macroUsage"></div>
     </div>
     <div class="card">
       <div class="row">
         <h2 id="macroTitle">M0</h2>
-        <button class="btn ghost small" id="btnClearMacro">Vaciar</button>
+        <button class="btn ghost small" id="btnClearMacro">Leeren</button>
       </div>
       <ol class="events" id="macroEvents"></ol>
-      <div class="row gap wrap">
-        <button class="btn" id="btnAddEvent">Anadir evento</button>
-        <button class="btn" id="btnRecord">Grabar teclado</button>
+      <div class="card" id="macroEditPanel">
+        <h2>Makro-Editor · Timeline</h2>
+        <p class="muted small">Reihenfolge, Einzelschritte und Zeiten bearbeiten. Ungültige Press-/Release-Folgen werden vor dem Speichern abgewiesen.</p>
+        <div class="row gap wrap">
+          <button class="btn ghost small" id="btnMacroEditUndo" disabled>Rückgängig</button>
+          <button class="btn ghost small" id="btnMacroEditRedo" disabled>Wiederholen</button>
+          <button class="btn ghost small" id="btnMacroValidate">Makro prüfen</button>
+        </div>
+        <label class="field"><span>Tastenkombination als Vorlage</span>
+          <select id="macroShortcut"></select>
+        </label>
+        <button class="btn" id="btnInsertShortcut">Vorlage anfügen</button>
+        <label class="field"><span>Makro in einen anderen Slot kopieren</span>
+          <select id="macroCopyTarget"></select>
+        </label>
+        <button class="btn ghost" id="btnMacroCopy">Makro duplizieren</button>
+        <p class="muted small" id="macroEditStatus" aria-live="polite"></p>
       </div>
-      <button class="btn primary wide" id="btnSaveMacros">Guardar macros en el teclado</button>
+      <div class="card" id="macroTimingPanel">
+        <h2>Makro-Geschwindigkeit</h2>
+        <p class="muted small" id="macroTimeSummary">Makro auswählen</p>
+        <label class="field">
+          <span>Zeitsteuerung</span>
+          <select id="macroTimeMode">
+            <option value="scale">Tempo multiplizieren</option>
+            <option value="ramp">Beschleunigen / Abbremsen</option>
+            <option value="uniform">Gleichmässige Abstände</option>
+            <option value="trim">Lange Pausen begrenzen</option>
+            <option value="stroke">Drückdauer und Tastenabstand</option>
+          </select>
+        </label>
+        <label class="field" id="macroSpeedField">
+          <span>Tempo <b id="macroSpeedValue">2×</b></span>
+          <input type="range" id="macroSpeed" min="0.25" max="8" step="0.25" value="2">
+        </label>
+        <div id="macroRampFields" class="hidden">
+          <label class="field"><span>Starttempo</span>
+            <select id="macroStartSpeed">
+              <option value="0.5">0,5×</option><option value="1" selected>1×</option>
+              <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+            </select>
+          </label>
+          <label class="field"><span>Endtempo</span>
+            <select id="macroEndSpeed">
+              <option value="0.5">0,5×</option><option value="1">1×</option>
+              <option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option>
+            </select>
+          </label>
+        </div>
+        <label class="field hidden" id="macroUniformField">
+          <span>Fester Abstand (ms)</span>
+          <input type="number" id="macroUniform" min="0" max="65535" step="1" value="50">
+        </label>
+        <div id="macroStrokeFields" class="hidden">
+          <label class="field"><span>Haltezeit pro Tastendruck (ms)</span>
+            <input type="number" id="macroPressMs" min="0" max="65535" value="40">
+          </label>
+          <label class="field"><span>Abstand nach Loslassen (ms)</span>
+            <input type="number" id="macroGapMs" min="0" max="65535" value="60">
+          </label>
+        </div>
+        <label class="field hidden" id="macroPauseField">
+          <span>Maximale Pause (ms)</span>
+          <input type="number" id="macroPause" min="0" max="65535" step="1" value="250">
+        </label>
+        <label class="field">
+          <span>Mindest-Haltezeit für kurze Tastendrücke (ms)</span>
+          <input type="number" id="macroHold" min="0" max="500" value="30">
+        </label>
+        <label class="field switch">
+          <span>Auf alle 16 Makros anwenden</span>
+          <input type="checkbox" id="macroTimeAll">
+        </label>
+        <p class="muted small" id="macroTimePreview">Vorschau erscheint hier.</p>
+        <div class="row gap wrap">
+          <button class="btn" id="btnApplyMacroTime">Tempo übernehmen (nur Entwurf)</button>
+          <button class="btn ghost" id="btnUndoMacroTime" disabled>Änderung rückgängig</button>
+        </div>
+        <p class="muted small" id="macroSaveHint">Erst „Makros auf dem Gerät speichern“ überträgt die Änderungen. Vor dem Schreiben wird ein Backup angelegt.</p>
+      </div>
+      <div class="card">
+        <h2>Makro-Muster wiederholen</h2>
+        <p class="muted small">Kompiliert identische Durchläufe in das vorhandene SDCX-Format. Keine geänderte Firmware nötig.</p>
+        <label class="field"><span>Anzahl Durchläufe (1–64)</span>
+          <input id="macroRepeats" type="number" min="1" max="64" value="3">
+        </label>
+        <label class="field"><span>Pause zwischen Durchläufen (ms)</span>
+          <input id="macroRepeatGap" type="number" min="0" max="65535" value="150">
+        </label>
+        <p class="muted small" id="macroRepeatPreview"></p>
+        <button class="btn" id="btnRepeatMacro">Wiederholungen erzeugen (nur Entwurf)</button>
+      </div>
+      <div class="row gap wrap">
+        <button class="btn" id="btnAddEvent">Ereignis hinzufügen</button>
+        <button class="btn" id="btnRecord">Tastatureingaben aufzeichnen</button>
+      </div>
+      <button class="btn primary wide" id="btnSaveMacros">Makros auf dem Gerät speichern</button>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ studio -->
+  <section class="view hidden" id="view-studio">
+    <div class="card">
+      <h2>MacroPad Studio · Profile</h2>
+      <p class="muted small">Versioniertes Projekt. Änderungen hier werden zuerst nur lokal gespeichert.</p>
+      <label class="field"><span>Profil</span><select id="studioProfile"></select></label>
+      <label class="field"><span>Profilname</span><input type="text" id="studioProfileName" maxlength="64"></label>
+      <div class="row gap wrap">
+        <button class="btn" id="studioSaveProfile">Profil speichern</button>
+        <button class="btn ghost" id="studioCompareProfile">Profile vergleichen</button>
+      </div>
+      <label class="field"><span>In Profil kopieren</span><select id="studioCloneTarget"></select></label>
+      <button class="btn ghost" id="studioCloneProfile">Profil duplizieren</button>
+      <div class="row gap wrap">
+        <button class="btn ghost" id="studioUndo" disabled>Studio r&uuml;ckg&auml;ngig</button>
+        <button class="btn ghost" id="studioRedo" disabled>Studio redo</button>
+      </div>
+      <p id="studioProfileStatus" class="muted small" aria-live="polite"></p>
+      <div class="row gap wrap">
+        <button class="btn ghost" id="studioExportProject">Studio-Projekt exportieren</button>
+        <button class="btn ghost" id="studioImportProject">Studio-Projekt importieren</button>
+      </div>
+      <input type="file" id="studioProjectFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="card">
+      <h2>Aktionsbibliothek</h2>
+      <p class="muted small">Jede Aktion erhält einen Ausführungsort: autonomes k6_n1 oder Windows-Host. Ein Host-Schritt kann nicht auf die Firmware geflasht werden.</p>
+      <label class="field"><span>Logische Tastenposition</span><select id="studioKeyIndex"></select></label>
+      <p class="muted small">Physische Zuordnung der internen Slot-Indizes ist noch nicht hardwarebestätigt. Keine automatische Tastenzuweisung auf Hardware.</p>
+      <label class="field"><span>Aktion</span>
+        <select id="studioActionType">
+          <option value="keyboard.tap">Taste drücken</option>
+          <option value="keyboard.chord">Tastenkombination</option>
+          <option value="mouse.click">Mausklick</option>
+          <option value="mouse.wheel">Mausrad</option>
+          <option value="text">Text (Host)</option>
+          <option value="url.open">Webadresse (Host)</option>
+          <option value="app.launch">Programm starten (Host)</option>
+        </select>
+      </label>
+      <label class="field" id="studioCodeField"><span>HID-Keycode (0–255)</span>
+        <input type="number" id="studioCode" min="0" max="255" value="4">
+      </label>
+      <label class="field" id="studioModsField"><span>Modifier-HID-Codes, Komma-getrennt (224–231)</span>
+        <input type="text" id="studioModifiers" value="224" placeholder="224,225">
+      </label>
+      <label class="field" id="studioHoldField"><span>Haltezeit (ms)</span>
+        <input type="number" id="studioHold" min="0" max="65535" value="40">
+      </label>
+      <label class="field hidden" id="studioMouseField"><span>Mausknopf</span>
+        <select id="studioMouseButton">
+          <option value="1">Links</option><option value="2">Rechts</option>
+          <option value="4">Mitte</option><option value="8">Zurück</option><option value="16">Vorwärts</option>
+        </select>
+      </label>
+      <label class="field hidden" id="studioWheelField"><span>Mausrad-Richtung</span>
+        <select id="studioWheelDirection">
+          <option value="up">Aufwärts</option><option value="down">Abwärts</option>
+          <option value="left">Links</option><option value="right">Rechts</option>
+        </select>
+      </label>
+      <label class="field hidden" id="studioTextField"><span>Unicode-Text (Host)</span>
+        <textarea id="studioText" rows="3" maxlength="2048"></textarea>
+      </label>
+      <label class="field hidden" id="studioUrlField"><span>URL (Host)</span>
+        <input type="text" id="studioUrl" placeholder="https://...">
+      </label>
+      <label class="field hidden" id="studioPathField"><span>Vollständiger Programmpfad (Host)</span>
+        <input type="text" id="studioPath" placeholder="C:\\Windows\\System32\\notepad.exe">
+      </label>
+      <div class="row gap wrap">
+        <button class="btn" id="studioSaveBinding">Aktion lokal speichern</button>
+        <button class="btn ghost" id="studioCompile">Prüfen / Vorschau</button>
+      </div>
+      <button class="btn primary wide" id="studioProgramKey" disabled>Gespeicherte Tastenkombination auf k6_n1 übertragen und zurücklesen</button>
+      <p id="studioHardwareStatus" class="muted small" aria-live="polite">Direktzuweisung nur für Tastencodes und Kombinationen. Die physische Haltezeit folgt dem Tastendruck; für festes Timing ein Makro verwenden. Das physische Tastenmapping ist noch nicht bestätigt.</p>
+      <label class="field"><span>Batch-Slots (0&ndash;27, Komma-getrennt)</span>
+        <input type="text" id="studioBatchSlots" inputmode="numeric" placeholder="0,1,2">
+      </label>
+      <button class="btn ghost" id="studioBatchBinding">Aktion auf Batch-Slots anwenden</button>
+      <p id="studioBindingStatus" class="muted small" aria-live="polite"></p>
+      <p id="studioCompileStatus" class="muted small" aria-live="polite"></p>
+      <label class="field"><span>In Makroplatz übernehmen</span><select id="studioMacroSlot"></select></label>
+      <button class="btn primary" id="studioUseMacro">Als Makro-Entwurf übernehmen</button>
+      <p class="muted small">Der Makro-Entwurf wird erst über die separate Speicherfunktion auf das Gerät geschrieben.</p>
+    </div>
+    <div class="card">
+      <h2>RGB-Szenen</h2>
+      <label class="field"><span>Farbmuster</span>
+        <select id="studioRgbPreset">
+          <option value="solid">Einheitliche Farbe</option>
+          <option value="gradient">Verlauf</option>
+          <option value="rainbow">Regenbogen</option>
+        </select>
+      </label>
+      <label class="field"><span>Grundfarbe</span><input type="color" id="studioRgbColor" value="#328bff"></label>
+      <div id="studioRgbPreview" class="studio-color-strip"></div>
+      <div class="row gap wrap">
+        <button class="btn ghost" id="studioSaveRgb">Szene im Projekt speichern</button>
+        <button class="btn" id="studioApplyRgb">RGB auf k6_n1 übertragen</button>
+      </div>
+      <p id="studioRgbStatus" class="muted small" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>Capability-Matrix / Diagnose</h2>
+      <dl id="studioCapabilities" class="info"></dl>
+      <p class="muted small">Windows-Automationen laufen ausschliesslich mit aktivem, separat autorisiertem Host-Dienst. Die Android-App installiert keinen Host-Dienst.</p>
     </div>
   </section>
 
   <!-- ----------------------------------------------------------- ajustes -->
   <section class="view hidden" id="view-settings">
     <div class="card">
-      <h2>Dispositivo</h2>
+      <h2>Gerät</h2>
       <dl class="info" id="deviceInfo"></dl>
     </div>
     <div class="card">
-      <h2>Copia de seguridad</h2>
-      <div class="row gap wrap">
-        <button class="btn" id="btnExport">Exportar configuracion</button>
-        <button class="btn" id="btnImport">Importar</button>
-        <input type="file" id="importFile" accept="application/json" hidden>
-      </div>
-      <p class="muted small">Guarda teclas, colores, luz y macros en un archivo JSON.</p>
+      <h2>Profilnamen</h2>
+      <p class="muted small">Eigene Namen für die Hardwareprofile. Sie werden nur in dieser App gespeichert.</p>
+      <div id="profileNameFields"></div>
+      <button class="btn" id="btnSaveProfileNames">Profilnamen speichern</button>
     </div>
     <div class="card">
-      <h2>Suspension automatica</h2>
+      <h2>Schreibprüfung</h2>
+      <label class="field switch">
+        <span>Tastenbelegung nach dem Speichern zurücklesen</span>
+        <input type="checkbox" id="verifyKeyWrites" checked>
+      </label>
+      <p class="muted small">Bei Abweichungen meldet die App einen Fehler statt ungeprüft Erfolg anzuzeigen.</p>
+    </div>
+    <div class="card hidden" id="draftCard">
+      <h2>Vorbereitung – ohne USB</h2>
+      <p>Lokaler Arbeitsentwurf für dein k6_n1. Änderungen liegen nur auf dem Smartphone oder PC und werden nicht automatisch auf die Tastatur übertragen.</p>
+      <p class="muted small">6 Profile, 1 Ebene, 9 sichtbare Eingaben und 16 Makros. Alle Belegungen sind anfangs leer; dies ist keine Kopie der aktuell gespeicherten Hardware.</p>
+    </div>
+    <div class="card hidden" id="captureCard">
+      <h2>Hardware als Vorlage übernehmen</h2>
+      <p>Bestehende Tastenbelegungen, Makros, Licht und Farben als lokalen Arbeitsentwurf einlesen. Das vorherige Offline-Projekt wird separat gesichert.</p>
+      <button class="btn ghost" id="btnCaptureToDraft">Geräteeinstellungen in Vorbereitung kopieren</button>
+    </div>
+    <div class="card hidden" id="transferCard">
+      <h2>Vorbereitung auf Hardware übertragen</h2>
+      <p>Speichert zuerst ein Backup des echten k6_n1 und vergleicht anschliessend alle geschriebenen Belegungen, Makros und Einstellungen.</p>
+      <button class="btn primary" id="btnTransferDraft">Entwurf auf k6_n1 übertragen</button>
+      <p class="muted small">Nur nach deiner Bestätigung. Keine automatische Übertragung.</p>
+    </div>
+    <div class="card" id="deviceBackupCard">
+      <h2>Hardware-Backups</h2>
+      <p class="muted small">Frühere Gerätezustände bleiben getrennt erhalten. Rücksicherung nur mit angeschlossenem k6_n1 und nach Bestätigung.</p>
+      <label class="field"><span>Gespeicherter Gerätezustand</span>
+        <select id="deviceBackupSelect"></select>
+      </label>
+      <div class="row gap wrap">
+        <button class="btn ghost" id="btnExportDeviceBackup" disabled>Backup als JSON exportieren</button>
+        <button class="btn" id="btnRestoreDeviceBackup" disabled>Backup auf k6_n1 wiederherstellen</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Datensicherung</h2>
+      <button class="btn ghost" id="btnOpenPreparation">Lokalen Arbeitsentwurf öffnen</button>
+      <div class="row gap wrap">
+        <button class="btn" id="btnExport">Konfiguration exportieren</button>
+        <button class="btn" id="btnImport">Importieren</button>
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </div>
+      <p class="muted small">Speichert Tasten, Farben, Beleuchtung und Makros in einer JSON-Datei.</p>
+    </div>
+    <div class="card">
+      <h2>Automatischer Standby</h2>
       <label class="field">
-        <span>Minutos sin uso <b id="sleepVal">0</b></span>
+        <span>Minuten ohne Eingabe <b id="sleepVal">0</b></span>
         <input type="range" id="sleepTime" min="0" max="60" step="1">
       </label>
-      <button class="btn ghost" id="btnSleep">Aplicar</button>
+      <button class="btn ghost" id="btnSleep">Übernehmen</button>
     </div>
     <div class="card danger">
-      <h2>Restablecer</h2>
+      <h2>Zurücksetzen</h2>
       <div class="row gap wrap">
-        <button class="btn ghost" id="btnResetMacros">Borrar macros</button>
-        <button class="btn ghost" id="btnFactory">Valores de fabrica</button>
+        <button class="btn ghost" id="btnResetMacros">Makros löschen</button>
+        <button class="btn ghost" id="btnFactory">Werkseinstellungen</button>
       </div>
     </div>
   </section>
@@ -150,26 +404,27 @@
 
 <!-- ---------------------------------------------------------- pantalla inicial -->
 <section id="welcome" class="welcome">
-  <h1>MacroPad Movil</h1>
-  <p>Configura tu teclado macro desde el telefono: teclas, luces y macros, sin PC.</p>
+  <h1>MacroPad – Deutsch</h1>
+  <p>Profile, Tasten, Beleuchtung und Makros offline vorbereiten; später gezielt auf das k6_n1 übertragen.</p>
   <ol class="steps">
-    <li>Conecta el teclado al telefono con un cable o adaptador USB-C (OTG).</li>
-    <li>Toca <b>Conectar</b> y elige el dispositivo en la lista del navegador.</li>
+    <li>Verbinde das Makropad über ein USB-C-OTG-Kabel oder einen Adapter mit deinem Smartphone.</li>
+    <li>Tippe auf <b>Verbinden</b> und bestätige die USB-Zugriffsberechtigung für das Makropad.</li>
   </ol>
   <div id="supportNote" class="note"></div>
   <div id="connectLog" class="note hidden"></div>
   <div class="row gap wrap" id="welcomeActions">
-    <button class="btn ghost" id="btnAnyDevice">No aparece mi teclado</button>
-    <button class="btn ghost" id="btnUsbDiag" hidden>Diagnostico USB</button>
-    <button class="btn ghost" id="btnDemo">Ver la demo sin teclado</button>
+    <button class="btn ghost" id="btnAnyDevice">Makropad nicht gefunden</button>
+    <button class="btn ghost" id="btnUsbDiag" hidden>USB-Diagnose</button>
+    <button class="btn ghost" id="btnPrepare">Vorbereitung ohne Makropad öffnen</button>
   </div>
 </section>
 
 <nav class="tabs hidden" id="tabs">
-  <button class="tab active" data-view="keys">Teclas</button>
-  <button class="tab" data-view="light">Luz</button>
-  <button class="tab" data-view="macros">Macros</button>
-  <button class="tab" data-view="settings">Ajustes</button>
+  <button class="tab active" data-view="keys">Tasten</button>
+  <button class="tab" data-view="light">Licht</button>
+  <button class="tab" data-view="macros">Makros</button>
+  <button class="tab" data-view="studio">Studio</button>
+  <button class="tab" data-view="settings">Einstellungen</button>
 </nav>
 
 <!-- ------------------------------------------------------------------ sheets -->
@@ -177,8 +432,8 @@
   <div class="sheet-bg" data-close></div>
   <div class="sheet-body">
     <div class="sheet-head">
-      <h2 id="sheetTitle">Elegir funcion</h2>
-      <button class="btn ghost small" data-close>Cerrar</button>
+      <h2 id="sheetTitle">Funktion auswählen</h2>
+      <button class="btn ghost small" data-close>Schliessen</button>
     </div>
     <div id="sheetContent"></div>
   </div>

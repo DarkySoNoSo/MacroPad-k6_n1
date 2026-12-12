@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {compileDeviceAction,validateAction,requiredExecutor} from '../js/action-model.js';
+const shortcut={type:'keyboard.chord',modifiers:[224,225],key:41,holdMs:35};
+const compiled=compileDeviceAction(shortcut);
+assert.equal(compiled.executor,'device');
+assert.deepEqual(compiled.events.map(e=>[e.code,e.action]),[[224,1],[225,1],[41,1],[41,2],[225,2],[224,2]]);
+assert.equal(compiled.events[2].delay,35);
+assert.equal(compiled.bytes,24);
+assert.equal(requiredExecutor({type:'text',text:'ä'}),'host');
+assert.equal(requiredExecutor({type:'sequence',actions:[shortcut,{type:'url.open',url:'https://example.org'}]}),'host');
+assert.throws(()=>compileDeviceAction({type:'text',text:'ä'}),/Host|nicht.*Gerät/i);
+assert.throws(()=>validateAction({type:'keyboard.tap',key:4096}),/key|Code|Ungültig/i);
+assert.throws(()=>compileDeviceAction({type:'repeat',count:10000,action:shortcut}),/wiederhol|grenze|ungültig/i);
+const two=compileDeviceAction({type:'sequence',actions:[{type:'keyboard.tap',key:4,holdMs:40},{type:'delay',ms:125},{type:'mouse.click',button:1,holdMs:30}]});
+assert.deepEqual(two.events.map(e=>[e.type,e.code,e.action]),[[2,4,1],[2,4,2],[1,1,1],[1,1,2]]);
+assert.equal(two.events[1].delay,145);
+assert.equal(two.bytes,16);
+console.log('PASS: typed actions, host separation, device compilation and timing');

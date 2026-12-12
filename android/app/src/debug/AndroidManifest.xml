@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:name=".MacroPadDebugApplication">
+        <activity
+            android:name=".AnsightPairActivity"
+            android:exported="true"
+            android:label="Ansight verbinden"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <!-- Nur über explizite Debug-Aktion starten; kein zweiter Launcher. -->
+        </activity>
+    </application>
+</manifest>

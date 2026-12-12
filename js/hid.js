@@ -147,7 +147,7 @@ export class Transport {
         const timer = setTimeout(() => {
           const i = this.pending.indexOf(resolve);
           if (i >= 0) this.pending.splice(i, 1);
-          reject(new Error('El dispositivo no respondio a tiempo'));
+          reject(new Error('Zeitüberschreitung: Das Gerät antwortet nicht'));
         }, timeout);
         this.pending.push((bytes) => { clearTimeout(timer); resolve(bytes); });
       });

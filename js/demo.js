@@ -6,19 +6,26 @@ import { MACRO_BUFFER } from './protocol.js';
 const KEY_SLOTS = 19;   // key_index_max del modelo de 3 teclas + rueda
 
 export class DemoTransport {
-  constructor(key = '0816_06a1') {
+  constructor(key = '0816_06a1', options = {}) {
     this._key = key;
-    this.productName = 'k3_n1 (demo)';
+    this.isDemo = true;
+    this.keySlots = options.keySlots ?? KEY_SLOTS;
+    this.profileCount = options.profileCount ?? 6;
+    this.layerCount = options.layerCount ?? 2;
+    this.firmware = options.firmware ?? 10;
+    this.blankKeys = options.blankKeys ?? false;
+    this.delayMs = options.delayMs ?? 4;
+    this.productName = options.productName ?? 'k3_n1 (demo)';
     this.vendorId = parseInt(key.slice(0, 4), 16);
     this.productId = parseInt(key.slice(5), 16);
 
     this.profile = 0;
     this.sleep = 0;
     // teclas[perfil][capa] = Uint8Array(KEY_SLOTS*4)
-    this.keys = Array.from({ length: 6 }, () =>
-      Array.from({ length: 2 }, () => this._defaultKeys())
+    this.keys = Array.from({ length: this.profileCount }, () =>
+      Array.from({ length: this.layerCount }, () => this._defaultKeys())
     );
-    this.colors = new Uint8Array(KEY_SLOTS * 3).fill(0x40);
+    this.colors = new Uint8Array(this.keySlots * 3).fill(0x40);
     this.macros = new Uint8Array(MACRO_BUFFER);
     this.macros.fill(0xff, 0, 64);
     this.light = [1, 0, 2, 3, 1, 0, 1, 0, 40, 255, 255];
@@ -27,7 +34,8 @@ export class DemoTransport {
   get key() { return this._key; }
 
   _defaultKeys() {
-    const b = new Uint8Array(KEY_SLOTS * 4);
+    const b = new Uint8Array(this.keySlots * 4);
+    if (this.blankKeys) return b;
     const set = (i, t, c1, c2, c3) => {
       b[i * 4] = t; b[i * 4 + 1] = c1; b[i * 4 + 2] = c2; b[i * 4 + 3] = c3;
     };
@@ -48,7 +56,7 @@ export class DemoTransport {
   async write() { }
 
   async send(cmd, payload = []) {
-    await new Promise((r) => setTimeout(r, 4));
+    if (this.delayMs) await new Promise((r) => setTimeout(r, this.delayMs));
     const r = new Uint8Array(64);
     r[0] = cmd;
     const sub = payload[0];
@@ -61,9 +69,9 @@ export class DemoTransport {
       case 5: {                                   // configuracion general
         r[2] = 16;
         const d = new Uint8Array(38);
-        d.set([1, 0, this.productId & 0xff, this.productId >> 8, 0x0a, 0x00]);
+        d.set([1, 0, this.productId & 0xff, this.productId >> 8, this.firmware & 255, this.firmware >> 8]);
         d[6] = 1; d[7] = 1; d[8] = 0; d[9] = 0;
-        d[10] = 6; d[11] = this.profile; d[12] = 2; d[13] = 0;
+        d[10] = this.profileCount; d[11] = this.profile; d[12] = this.layerCount; d[13] = 0;
         d[14] = this.sleep & 0xff; d[15] = (this.sleep >> 8) & 0xff;
         put(5, d.subarray(0, 38));
         break;

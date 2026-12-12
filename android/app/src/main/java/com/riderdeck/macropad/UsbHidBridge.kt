@@ -64,13 +64,15 @@ class UsbHidBridge(private val context: Context) {
         const val S_BULK_QUEUED = 1     // escribe con bulkTransfer, lectura encolada
         const val S_REQ_QUEUED = 2      // escribe con UsbRequest, lectura encolada
         const val S_BULK_BULK = 3       // todo con bulkTransfer
-        const val S_CONTROL_BULK = 4    // escribe con SET_REPORT de control
+        const val S_CONTROL_BULK = 4    // compatibilidad: SET_REPORT + bulk IN
+        const val S_CONTROL_QUEUED = 5  // SET_REPORT + UsbRequest en interrupt IN
 
         private val STRATEGY_NAMES = mapOf(
             S_BULK_QUEUED to "bulk + lectura encolada",
             S_REQ_QUEUED to "request + lectura encolada",
             S_BULK_BULK to "bulk + bulk",
-            S_CONTROL_BULK to "control + bulk"
+            S_CONTROL_BULK to "control + bulk",
+            S_CONTROL_QUEUED to "control + lectura encolada"
         )
     }
 
@@ -139,7 +141,14 @@ class UsbHidBridge(private val context: Context) {
 
     private fun devicesImpl(): String {
         val out = JSONArray()
-        for (device in manager.deviceList.values) {
+        val rawDevices = manager.deviceList.values
+        android.util.Log.i("MacroPadUsbRaw", "UsbManager rawDevices=${rawDevices.size}")
+        for (device in rawDevices) {
+            android.util.Log.i("MacroPadUsbRaw", "VID=${device.vendorId} PID=${device.productId} interfaces=${device.interfaceCount} permission=${manager.hasPermission(device)}")
+            for (i in 0 until device.interfaceCount) {
+                val iface = device.getInterface(i)
+                android.util.Log.i("MacroPadUsbRaw", "interface=$i class=${iface.interfaceClass} subclass=${iface.interfaceSubclass} protocol=${iface.interfaceProtocol} endpoints=${iface.endpointCount}")
+            }
             // Solo las interfaces propietarias: las del teclado las usa Android
             // y apartarlas a la fuerza puede tumbar la conexion entera.
             val useful = vendorInterfaces(device)
@@ -203,9 +212,9 @@ class UsbHidBridge(private val context: Context) {
 
     private fun healthImpl(deviceId: Int): String {
         closeImpl()
-        val device = findDevice(deviceId) ?: return "ERR:dispositivo no encontrado"
-        if (!manager.hasPermission(device)) return "ERR:sin permiso de Android"
-        val conn = manager.openDevice(device) ?: return "ERR:no se pudo abrir el dispositivo"
+        val device = findDevice(deviceId) ?: return "ERR:USB-Gerät nicht gefunden"
+        if (!manager.hasPermission(device)) return "ERR:Android-USB-Berechtigung fehlt"
+        val conn = manager.openDevice(device) ?: return "ERR:USB-Gerät konnte nicht geöffnet werden"
         val iface = vendorInterfaces(device).firstOrNull()
         return try {
             // Reclamar primero: ademas de dar acceso a los endpoints, despierta
@@ -311,8 +320,8 @@ class UsbHidBridge(private val context: Context) {
             val entry = JSONObject()
                 .put("iface", iface.id)
                 .put("subclass", iface.interfaceSubclass)
-            if (iface.interfaceClass != UsbConstants.USB_CLASS_HID || inEp == null) {
-                entry.put("skip", "sin interfaz HID utilizable")
+            if (iface.interfaceClass != UsbConstants.USB_CLASS_HID || iface.interfaceSubclass != 0 || inEp == null) {
+                entry.put("skip", "Keine geeignete Konfigurationsschnittstelle")
                 results.put(entry)
                 continue
             }
@@ -336,7 +345,7 @@ class UsbHidBridge(private val context: Context) {
                 // Reactivar la interfaz. Al desenganchar el controlador del
                 // sistema, sus endpoints pueden quedar deshabilitados, y esto
                 // es lo que los vuelve a poner en marcha.
-                entry.put("setInterface", runCatching { conn.setInterface(iface) }.getOrDefault(false))
+                entry.put("setInterface", "no requerido; no ejecutado")
 
                 val started = System.currentTimeMillis()
                 val buf = ByteArray(18)
@@ -352,7 +361,7 @@ class UsbHidBridge(private val context: Context) {
                 // 1. Escuchar sin escribir nada, con los dos mecanismos de
                 //    lectura: el sincrono y el asincrono del kernel.
                 entry.put("escuchaBulk", readRaw(conn, inEp, listenMs))
-                entry.put("escuchaRequest", readRequestRaw(conn, inEp, listenMs))
+                entry.put("escuchaRequest", "deaktiviert: UsbRequest.requestWait verursachte Systemabsturz")
 
                 // 2. Escribir la sonda y volver a escuchar.
                 val outEp = firstEndpoint(iface, UsbConstants.USB_DIR_OUT)
@@ -427,34 +436,31 @@ class UsbHidBridge(private val context: Context) {
 
     private fun openImpl(deviceId: Int, interfaceIndex: Int, strategyId: Int): String {
         closeImpl()
-        val device = findDevice(deviceId) ?: return "ERR:dispositivo no encontrado"
-        if (!manager.hasPermission(device)) return "ERR:sin permiso de Android"
-        if (interfaceIndex >= device.interfaceCount) return "ERR:interfaz inexistente"
+        val device = findDevice(deviceId) ?: return "ERR:USB-Gerät nicht gefunden"
+        if (!manager.hasPermission(device)) return "ERR:Android-USB-Berechtigung fehlt"
+        if (interfaceIndex >= device.interfaceCount) return "ERR:USB-Schnittstelle existiert nicht"
 
+        if (strategyId != S_BULK_BULK && strategyId != S_CONTROL_BULK) {
+            return "ERR:Asynchroner USB-Leseweg deaktiviert (Android-Absturzschutz)"
+        }
         val iface = device.getInterface(interfaceIndex)
-        val conn = manager.openDevice(device) ?: return "ERR:no se pudo abrir el dispositivo"
+        val conn = manager.openDevice(device) ?: return "ERR:USB-Gerät konnte nicht geöffnet werden"
         // Sin forzar primero: apartar al driver del sistema solo si hace falta.
         if (!conn.claimInterface(iface, false) && !conn.claimInterface(iface, true)) {
             conn.close()
-            return "ERR:otra cosa tiene tomada la interfaz"
+            return "ERR:USB-Schnittstelle bereits belegt"
         }
-        settle(conn, iface)
-
+        // No ejecutar SET_IDLE ni CLEAR_FEATURE durante la apertura:
+        // son comandos de control adicionales que ciertos firmwares HID rechazan.
         val inEp = firstEndpoint(iface, UsbConstants.USB_DIR_IN)
         if (inEp == null) {
             conn.releaseInterface(iface)
             conn.close()
-            return "ERR:la interfaz no tiene endpoint de entrada"
+            return "ERR:USB-Schnittstelle ohne Eingangs-Endpunkt"
         }
 
-        // Reactiva los endpoints, que pueden haber quedado deshabilitados al
-        // desenganchar el controlador del sistema. Si no prospera, se reintenta
-        // tras volver a reclamar: es la unica forma de rehabilitarlos.
-        if (!runCatching { conn.setInterface(iface) }.getOrDefault(false)) {
-            runCatching { conn.releaseInterface(iface) }
-            runCatching { conn.claimInterface(iface, true) }
-            runCatching { conn.setInterface(iface) }
-        }
+        // setInterface solo selecciona ajustes alternativos USB.
+        // No modificar ni reclamar de nuevo una interfaz ya activa.
 
         connection = conn
         claimed = iface
@@ -488,17 +494,17 @@ class UsbHidBridge(private val context: Context) {
         onUsb { transferImpl(hex, timeoutMs) }
 
     private fun transferImpl(hex: String, timeoutMs: Int): String {
-        val conn = connection ?: return "ERR:sin conexion"
-        val inEp = endpointIn ?: return "ERR:sin endpoint de entrada"
-        val data = hexToBytes(hex, REPORT_SIZE) ?: return "ERR:datos invalidos"
+        val conn = connection ?: return "ERR:Keine Verbindung"
+        val inEp = endpointIn ?: return "ERR:Kein Eingangs-Endpunkt"
+        val data = hexToBytes(hex, REPORT_SIZE) ?: return "ERR:Ungültige Daten"
 
         val deadline = System.currentTimeMillis() + timeoutMs
         while (true) {
             val left = (deadline - System.currentTimeMillis()).toInt()
-            if (left <= 0) return "ERR:el teclado no respondio"
+            if (left <= 0) return "ERR:Das Makropad antwortet nicht"
             val reply = exchange(conn, interfaceNumber, inEp, endpointOut, data, left, strategy)
             if (reply.startsWith("ERR:")) return reply
-            if (reply.isEmpty()) return "ERR:el teclado no respondio"
+            if (reply.isEmpty()) return "ERR:Das Makropad antwortet nicht"
             // AA FA son avisos de luz que el teclado manda solo, no respuestas.
             if (reply.startsWith("aafa")) continue
             return reply
@@ -510,8 +516,11 @@ class UsbHidBridge(private val context: Context) {
     fun write(hex: String): String = onUsb { writeImpl(hex) }
 
     private fun writeImpl(hex: String): String {
-        val conn = connection ?: return "ERR:sin conexion"
-        val data = hexToBytes(hex, REPORT_SIZE) ?: return "ERR:datos invalidos"
+        val conn = connection ?: return "ERR:Keine Verbindung"
+        val data = hexToBytes(hex, REPORT_SIZE) ?: return "ERR:Ungültige Daten"
+        if (strategy != S_BULK_BULK && strategy != S_CONTROL_BULK) {
+            return "ERR:Asynchroner USB-Schreibweg deaktiviert (Android-Absturzschutz)"
+        }
         val out = endpointOut
         val sent = if (out != null && strategy != S_CONTROL_BULK) {
             if (strategy == S_REQ_QUEUED) writeWithRequest(conn, out, data)
@@ -522,7 +531,7 @@ class UsbHidBridge(private val context: Context) {
                 interfaceNumber, data, data.size, 1000
             )
         }
-        return if (sent < 0) "ERR:fallo al escribir" else ""
+        return if (sent < 0) "ERR:Schreibvorgang fehlgeschlagen" else ""
     }
 
     // ------------------------------------------------------------- diagnostico
@@ -596,11 +605,8 @@ class UsbHidBridge(private val context: Context) {
         }
         out.put("control", if (n > 0) bytesToHex(probe, n) else "fallo ($n)")
 
-        // Seleccionar la configuracion explicitamente desencalla algunos casos.
-        runCatching {
-            val cfg = device.getConfiguration(0)
-            out.put("setConfig", conn.setConfiguration(cfg))
-        }
+        // Diagnose darf die laufende USB-Konfiguration nicht zuruecksetzen.
+        out.put("setConfig", "nicht geaendert (Konfiguration bereits aktiv)")
 
         val candidates = vendorInterfaces(device)
         out.put("vendorInterfaces", JSONArray(candidates.map { it.id }))
@@ -639,7 +645,7 @@ class UsbHidBridge(private val context: Context) {
             )
             entry.put("controlTrasTomar", if (an > 0) bytesToHex(after, an) else "fallo ($an)")
 
-            settle(conn, iface)
+            // Keine SET_IDLE-/CLEAR_FEATURE-Befehle vor der HID-Konfigurationsabfrage.
 
             // El descriptor de reporte dice si se usan identificadores, que
             // cambiarian el primer byte de cada paquete.
@@ -651,8 +657,8 @@ class UsbHidBridge(private val context: Context) {
             entry.put("reportDescriptor", if (rdLen > 0) bytesToHex(rd, rdLen) else "fallo ($rdLen)")
 
             val tries = JSONArray()
-            for (s in intArrayOf(S_BULK_QUEUED, S_REQ_QUEUED, S_BULK_BULK, S_CONTROL_BULK)) {
-                if (s != S_CONTROL_BULK && outEp == null) continue
+            for (s in intArrayOf(S_BULK_BULK, S_CONTROL_BULK)) {
+                if (s != S_CONTROL_BULK && s != S_CONTROL_QUEUED && outEp == null) continue
                 val reply = exchange(conn, iface.id, inEp, outEp, data, timeoutMs, s)
                 tries.put(
                     JSONObject()
@@ -681,6 +687,9 @@ class UsbHidBridge(private val context: Context) {
         data: ByteArray, timeoutMs: Int, strategyId: Int
     ): String {
         val size = maxOf(inEp.maxPacketSize, REPORT_SIZE)
+        if (strategyId != S_BULK_BULK && strategyId != S_CONTROL_BULK) {
+            return "ERR:Asynchroner USB-Leseweg deaktiviert (Android-Absturzschutz)"
+        }
 
         if (strategyId == S_BULK_BULK || strategyId == S_CONTROL_BULK) {
             val sent = if (strategyId == S_BULK_BULK && outEp != null) {
@@ -691,28 +700,31 @@ class UsbHidBridge(private val context: Context) {
                     ifaceNumber, data, data.size, 1000
                 )
             }
-            if (sent < 0) return "ERR:fallo al escribir"
+            if (sent < 0) return "ERR:Schreibvorgang fehlgeschlagen"
             val buffer = ByteArray(size)
             val n = conn.bulkTransfer(inEp, buffer, size, timeoutMs)
             return if (n > 0) bytesToHex(buffer, n) else ""
         }
 
         // Estrategias con la lectura encolada antes de escribir.
-        if (outEp == null) return "ERR:sin endpoint de salida"
+        if (outEp == null && strategyId != S_CONTROL_QUEUED) return "ERR:Kein Ausgangs-Endpunkt"
         val read = UsbRequest()
         return try {
-            if (!read.initialize(conn, inEp)) return "ERR:no se pudo preparar la lectura"
+            if (!read.initialize(conn, inEp)) return "ERR:Lesevorgang konnte nicht vorbereitet werden"
             val buffer = ByteBuffer.allocateDirect(size)
-            if (!read.queue(buffer)) return "ERR:no se pudo encolar la lectura"
+            if (!read.queue(buffer)) return "ERR:Leseanforderung konnte nicht gestartet werden"
 
-            val sent = if (strategyId == S_REQ_QUEUED) {
-                writeWithRequest(conn, outEp, data)
-            } else {
-                conn.bulkTransfer(outEp, data, data.size, 1000)
+            val sent = when (strategyId) {
+                S_CONTROL_QUEUED -> conn.controlTransfer(
+                    HID_OUT_REQUEST_TYPE, HID_SET_REPORT, HID_OUTPUT_REPORT,
+                    ifaceNumber, data, data.size, 1000
+                )
+                S_REQ_QUEUED -> writeWithRequest(conn, outEp!!, data)
+                else -> conn.bulkTransfer(outEp!!, data, data.size, 1000)
             }
             if (sent < 0) {
                 runCatching { read.cancel() }
-                return "ERR:fallo al escribir"
+                return "ERR:Schreibvorgang fehlgeschlagen"
             }
             awaitRequest(conn, read, buffer, timeoutMs)
         } catch (e: Exception) {
